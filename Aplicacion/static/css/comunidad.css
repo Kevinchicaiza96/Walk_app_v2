@@ -1,0 +1,765 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+/* ============================================
+   VARIABLES - Diseño Moderno Glassmorphism
+   ============================================ */
+:root {
+    /* Paleta de colores moderna */
+    --color-primario: #00d084;
+    --color-primario-oscuro: #00a368;
+    --color-primario-claro: #00ffaa;
+    --color-acento: #0ea5e9;
+    --color-acento-oscuro: #0284c7;
+    
+    /* Gradientes */
+    --gradiente-principal: linear-gradient(135deg, #00d084 0%, #00a368 100%);
+    --gradiente-acento: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    --gradiente-fondo: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    
+    /* Colores neutros */
+    --blanco: #ffffff;
+    --negro: #0f172a;
+    --gris-oscuro: #1e293b;
+    --gris-medio: #64748b;
+    --gris-claro: #cbd5e1;
+    --gris-muy-claro: #f1f5f9;
+    
+    /* Sombras glassmorphism */
+    --sombra-glass: 0 8px 32px 0 rgba(0, 208, 132, 0.1);
+    --sombra-glass-hover: 0 16px 48px 0 rgba(0, 208, 132, 0.15);
+    --sombra-card: 0 4px 20px rgba(0, 0, 0, 0.08);
+    --sombra-card-hover: 0 12px 40px rgba(0, 0, 0, 0.12);
+    
+    /* Tipografía */
+    --fuente-principal: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --fuente-display: 'Space Grotesk', sans-serif;
+    
+    /* Espaciado */
+    --esp-1: 0.25rem;
+    --esp-2: 0.5rem;
+    --esp-3: 0.75rem;
+    --esp-4: 1rem;
+    --esp-5: 1.25rem;
+    --esp-6: 1.5rem;
+    --esp-8: 2rem;
+    --esp-10: 2.5rem;
+    --esp-12: 3rem;
+    --esp-16: 4rem;
+    
+    /* Border radius */
+    --radio-sm: 12px;
+    --radio-md: 16px;
+    --radio-lg: 24px;
+    --radio-xl: 32px;
+    --radio-2xl: 40px;
+    
+    /* Transiciones */
+    --trans-rapida: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --trans-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --trans-suave: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================
+   RESET Y BASE
+   ============================================ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+
+html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    font-family: var(--fuente-principal);
+    background: 
+        radial-gradient(circle at 20% 20%, rgba(0, 208, 132, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.08) 0%, transparent 50%),
+        linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    background-attachment: fixed;
+    color: var(--negro);
+    line-height: 1.6;
+    min-height: 100vh;
+    position: relative;
+}
+
+/* Patrón de puntos decorativo */
+body {
+    background-image: url(../images/fotos/Wallpaper_Rutas.png);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: scroll; /* Mejor rendimiento en móviles */
+    padding-top: 1px;
+    font-family: 'Poppins', sans-serif;
+    color: var(--negro-texto);
+    line-height: 1.6;
+    animation: fadeIn 1s ease-in-out;
+}
+
+/* ============================================
+   CONTENEDOR PRINCIPAL
+   ============================================ */
+.comunidad-container {
+    max-width: 1100px;
+    margin: var(--esp-12) auto var(--esp-16);
+    padding: 0 var(--esp-6);
+    position: relative;
+    z-index: 1;
+    animation: fadeInUp 0.6s ease-out;
+}
+
+/* ============================================
+   HEADER DE COMUNIDAD
+   ============================================ */
+.titulo-comunidad {
+    font-family: var(--fuente-display);
+    font-size: clamp(2.5rem, 7vw, 4rem);
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: var(--esp-16);
+    position: relative;
+    letter-spacing: -0.03em;
+}
+
+.titulo-comunidad::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120%;
+    height: 120%;
+    background: radial-gradient(circle, rgba(0, 208, 132, 0.1) 0%, transparent 70%);
+    z-index: -1;
+    animation: pulse 3s ease-in-out infinite;
+}
+
+.titulo-comunidad span {
+    background: var(--gradiente-principal);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: inline-block;
+}
+
+/* Badge decorativo */
+.titulo-comunidad::after {
+    content: '✨';
+    position: absolute;
+    top: -20px;
+    right: 20%;
+    font-size: 2rem;
+    animation: float 3s ease-in-out infinite;
+}
+
+/* ============================================
+   MENSAJES DEL SISTEMA
+   ============================================ */
+.messages {
+    list-style: none;
+    margin-bottom: var(--esp-8);
+}
+
+.messages .alert {
+    padding: var(--esp-5) var(--esp-6);
+    border-radius: var(--radio-md);
+    font-weight: 500;
+    margin-bottom: var(--esp-4);
+    backdrop-filter: blur(10px);
+    border: 1px solid;
+    animation: slideInLeft 0.4s ease-out;
+    display: flex;
+    align-items: center;
+    gap: var(--esp-4);
+}
+
+.alert.success {
+    background: rgba(240, 253, 244, 0.9);
+    border-color: var(--color-primario);
+    color: #065f46;
+}
+
+.alert.success::before {
+    content: '✓';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--gradiente-principal);
+    color: white;
+    border-radius: 50%;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.alert.error {
+    background: rgba(254, 242, 242, 0.9);
+    border-color: #f87171;
+    color: #991b1b;
+}
+
+.alert.error::before {
+    content: '!';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #f87171, #dc2626);
+    color: white;
+    border-radius: 50%;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* ============================================
+   FORMULARIO DE PUBLICACIÓN
+   ============================================ */
+.formulario-publicacion {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(20px);
+    padding: var(--esp-10);
+    border-radius: var(--radio-xl);
+    box-shadow: var(--sombra-glass);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    margin-bottom: var(--esp-12);
+    position: relative;
+    overflow: hidden;
+    animation: fadeInUp 0.6s ease-out 0.2s backwards;
+}
+
+/* Gradiente decorativo superior */
+.formulario-publicacion::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradiente-principal);
+}
+
+.formulario-publicacion h3 {
+    font-family: var(--fuente-display);
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 700;
+    color: var(--negro);
+    margin-bottom: var(--esp-8);
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+}
+
+.formulario-publicacion h3::before {
+    content: '';
+    display: block;
+    width: 48px;
+    height: 48px;
+    background: var(--gradiente-principal);
+    border-radius: var(--radio-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='white'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z'/%3E%3C/svg%3E");
+    mask-size: 24px;
+    mask-position: center;
+    mask-repeat: no-repeat;
+}
+
+/* Labels */
+.formulario-publicacion label {
+    display: block;
+    font-weight: 600;
+    color: var(--gris-oscuro);
+    margin-bottom: var(--esp-2);
+    margin-top: var(--esp-6);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Inputs */
+.formulario-publicacion input,
+.formulario-publicacion textarea,
+.formulario-publicacion select {
+    width: 100%;
+    padding: var(--esp-4) var(--esp-5);
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid var(--gris-muy-claro);
+    border-radius: var(--radio-md);
+    font-family: var(--fuente-principal);
+    font-size: 1rem;
+    transition: all var(--trans-normal);
+    color: var(--negro);
+}
+
+.formulario-publicacion input:focus,
+.formulario-publicacion textarea:focus,
+.formulario-publicacion select:focus {
+    outline: none;
+    border-color: var(--color-primario);
+    background: white;
+    box-shadow: 0 0 0 4px rgba(0, 208, 132, 0.1);
+    transform: translateY(-2px);
+}
+
+.formulario-publicacion textarea {
+    min-height: 150px;
+    resize: vertical;
+}
+
+/* Errores */
+.form-errors {
+    margin-top: var(--esp-3);
+    color: #dc2626;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* ============================================
+   BOTONES
+   ============================================ */
+.btn-publicar,
+.btn-comentar {
+    padding: var(--esp-4) var(--esp-8);
+    background: var(--gradiente-principal);
+    color: white;
+    border: none;
+    border-radius: var(--radio-md);
+    font-family: var(--fuente-principal);
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all var(--trans-normal);
+    box-shadow: 0 4px 16px rgba(0, 208, 132, 0.3);
+    position: relative;
+    overflow: hidden;
+    margin-top: var(--esp-6);
+}
+
+.btn-publicar::before,
+.btn-comentar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left var(--trans-suave);
+}
+
+.btn-publicar:hover::before,
+.btn-comentar:hover::before {
+    left: 100%;
+}
+
+.btn-publicar:hover,
+.btn-comentar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 208, 132, 0.4);
+}
+
+.btn-publicar:active,
+.btn-comentar:active {
+    transform: translateY(0);
+}
+
+/* ============================================
+   DIVISOR
+   ============================================ */
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gris-claro), transparent);
+    border: none;
+    margin: var(--esp-12) 0;
+    position: relative;
+}
+
+.divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: var(--color-primario);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.9);
+}
+
+/* ============================================
+   TARJETAS DE PUBLICACIONES
+   ============================================ */
+.card-publicacion {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    border-radius: var(--radio-xl);
+    padding: var(--esp-8);
+    margin-bottom: var(--esp-8);
+    box-shadow: var(--sombra-card);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    transition: all var(--trans-normal);
+    animation: fadeInUp 0.6s ease-out backwards;
+}
+
+.card-publicacion:nth-child(1) { animation-delay: 0.1s; }
+.card-publicacion:nth-child(2) { animation-delay: 0.2s; }
+.card-publicacion:nth-child(3) { animation-delay: 0.3s; }
+
+.card-publicacion:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--sombra-card-hover);
+}
+
+/* ============================================
+   HEADER DE PUBLICACIÓN
+   ============================================ */
+.header-publicacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--esp-6);
+    padding-bottom: var(--esp-5);
+    border-bottom: 2px solid var(--gris-muy-claro);
+}
+
+.usuario-info {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-4);
+}
+
+.usuario-info::before {
+    content: '';
+    display: block;
+    width: 48px;
+    height: 48px;
+    background: var(--gradiente-principal);
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='white' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E");
+    mask-size: 28px;
+    mask-position: center;
+    mask-repeat: no-repeat;
+}
+
+.usuario-info strong {
+    font-family: var(--fuente-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--negro);
+}
+
+.fecha {
+    font-size: 0.875rem;
+    color: var(--gris-medio);
+    font-weight: 500;
+    padding: var(--esp-2) var(--esp-4);
+    background: var(--gris-muy-claro);
+    border-radius: var(--radio-sm);
+}
+
+/* ============================================
+   IMAGEN DE PUBLICACIÓN
+   ============================================ */
+.imagen-publicacion {
+    margin-bottom: var(--esp-6);
+    border-radius: var(--radio-lg);
+    overflow: hidden;
+    position: relative;
+}
+
+.imagen-publicacion img {
+    width: 100%;
+    max-height: 500px;
+    object-fit: cover;
+    display: block;
+    border-radius: var(--radio-lg);
+}
+
+/* ============================================
+   CONTENIDO
+   ============================================ */
+.contenido-publicacion p {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--gris-oscuro);
+    margin-bottom: var(--esp-5);
+}
+
+/* ============================================
+   COMENTARIOS
+   ============================================ */
+.comentarios {
+    margin-top: var(--esp-8);
+    padding: var(--esp-6);
+    background: rgba(248, 250, 252, 0.6);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radio-lg);
+    border: 1px solid var(--gris-muy-claro);
+}
+
+.comentarios h4 {
+    font-family: var(--fuente-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--negro);
+    margin-bottom: var(--esp-5);
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+}
+
+.comentarios h4::before {
+    content: '💬';
+    font-size: 1.5rem;
+}
+
+.comentarios p {
+    padding: var(--esp-4) var(--esp-5);
+    background: white;
+    border-radius: var(--radio-md);
+    margin-bottom: var(--esp-3);
+    border-left: 3px solid var(--color-primario);
+    font-size: 0.9375rem;
+    color: var(--gris-oscuro);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: all var(--trans-rapida);
+}
+
+.comentarios p:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.sin-comentarios {
+    text-align: center;
+    color: var(--gris-medio);
+    font-style: italic;
+    padding: var(--esp-8);
+}
+
+/* ============================================
+   FORMULARIO DE COMENTARIO
+   ============================================ */
+.form-comentario {
+    display: flex;
+    gap: var(--esp-3);
+    margin-top: var(--esp-6);
+    flex-wrap: wrap;
+}
+
+.form-comentario input[type="text"] {
+    flex: 1;
+    min-width: 250px;
+    padding: var(--esp-4) var(--esp-5);
+    background: white;
+    border: 2px solid var(--gris-muy-claro);
+    border-radius: var(--radio-md);
+    font-family: var(--fuente-principal);
+    font-size: 0.9375rem;
+    transition: all var(--trans-normal);
+}
+
+.form-comentario input[type="text"]:focus {
+    outline: none;
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 4px rgba(0, 208, 132, 0.1);
+}
+
+.btn-comentar {
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+/* ============================================
+   UPLOAD DE ARCHIVOS
+   ============================================ */
+.custom-file-upload {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-4);
+    margin-top: var(--esp-4);
+    flex-wrap: wrap;
+}
+
+.upload-label {
+    padding: var(--esp-4) var(--esp-6);
+    background: var(--gradiente-acento);
+    color: white;
+    border-radius: var(--radio-md);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--trans-normal);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--esp-2);
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.3);
+}
+
+.upload-label::before {
+    content: '📎';
+    font-size: 1.25rem;
+}
+
+.upload-label:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.4);
+}
+
+/* ============================================
+   ANIMACIONES
+   ============================================ */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 0.5;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+        opacity: 0.3;
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-10px) rotate(5deg);
+    }
+}
+
+/* ============================================
+   ACCESIBILIDAD
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+::selection {
+    background: var(--color-primario);
+    color: white;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 768px) {
+    .comunidad-container {
+        margin: var(--esp-8) auto var(--esp-12);
+        padding: 0 var(--esp-4);
+    }
+
+    .titulo-comunidad::after {
+        right: 10%;
+    }
+
+    .formulario-publicacion,
+    .card-publicacion {
+        padding: var(--esp-6);
+    }
+
+    .header-publicacion {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--esp-3);
+    }
+
+    .form-comentario {
+        flex-direction: column;
+    }
+
+    .form-comentario input[type="text"] {
+        min-width: 100%;
+    }
+
+    .btn-comentar {
+        width: 100%;
+    }
+}
+
+@media (max-width: 576px) {
+    .formulario-publicacion h3::before {
+        width: 40px;
+        height: 40px;
+    }
+
+    .usuario-info::before {
+        width: 40px;
+        height: 40px;
+    }
+
+    .btn-publicar {
+        width: 100%;
+    }
+
+    .custom-file-upload {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .upload-label {
+        justify-content: center;
+    }
+}
+
+/* ============================================
+   EFECTOS ESPECIALES
+   ============================================ */
+
+/* Glassmorphism mejorado en cards */
+@supports (backdrop-filter: blur(20px)) {
+    .card-publicacion,
+    .formulario-publicacion {
+        background: rgba(255, 255, 255, 0.6);
+    }
+}
+
+/* Smooth scrolling para navegadores modernos */
+@supports (scroll-behavior: smooth) {
+    html {
+        scroll-behavior: smooth;
+    }
+}

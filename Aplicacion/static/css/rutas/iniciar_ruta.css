@@ -1,0 +1,99 @@
+.iniciar-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+#map {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  #map {
+    height: 300px;
+  }
+  .iniciar-container h1 {
+    font-size: 1.5rem;
+  }
+}
+.stats-panel {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .stat-item {
+      text-align: center;
+      padding: 15px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      margin: 5px;
+    }
+    .stat-value {
+      font-size: 2em;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    .stat-label {
+      font-size: 0.9em;
+      opacity: 0.9;
+    }
+    .gps-status {
+      display: inline-block;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 0.9em;
+      font-weight: 600;
+      margin-bottom: 15px;
+    }
+    .gps-active {
+      background: #4caf50;
+      color: white;
+      animation: pulse 2s infinite;
+    }
+    .gps-error {
+      background: #f44336;
+      color: white;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .control-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .control-buttons button {
+      flex: 1;
+      padding: 15px;
+      font-size: 1.1em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-terminar {
+      background: #f44336;
+      color: white;
+    }
+    .btn-terminar:hover {
+      background: #d32f2f;
+      transform: scale(1.05);
+    }
+    .map-container {
+      position: relative;
+      height: 500px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .position-marker {
+      animation: bounce 1s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }

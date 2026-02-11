@@ -1,0 +1,331 @@
+{% extends 'html/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/ranking.css' %}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+   
+  </style>
+{% endblock %}
+
+{% block content %}
+<div class="ranking-stats-wrapper">
+
+  <!-- === RANKING TOP 5 SEMANAL === -->
+  <section class="ranking-section animate__animated animate__fadeInUp" aria-label="Ranking Semanal">
+    <div class="ranking-box">
+      <h2 class="section-title">
+        🏆 Top 5 - Ranking Semanal 
+        <span class="live-indicator"></span>
+        <small style="font-size: 0.7em; color: #7f8c8d;">EN VIVO</small>
+      </h2>
+      
+      <button id="btn-ver-ranking-completo" style="margin: 10px 0; padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer;">
+        📊 Ver Ranking Completo
+      </button>
+      
+      <ul id="ranking-list" class="ranking-list" role="list">
+        {% for profile in monthly_ranking %}
+          <li class="ranking-item {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% endif %}">
+            <span>
+              {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}.{% endif %}
+              {{ profile.user.first_name }} {{ profile.user.last_name }}
+            </span>
+            <span class="user-points" data-user-id="{{ profile.user.id }}">{{ profile.puntos_semanales }} pts</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- === ESTADÍSTICAS INTERACTIVAS EN TIEMPO REAL === -->
+  <section class="stats-section animate__animated animate__fadeInUp" aria-label="Estadísticas Personales">
+    <h2 class="section-title">📈 Mis Estadísticas <span class="live-indicator"></span></h2>
+
+    <div class="stats-grid">
+      <div class="stat-card interactive active-card">
+        <div class="footprint-deco" aria-hidden="true">
+          <i class="fas fa-shoe-prints"></i>
+        </div>
+        <h3>📅 Semana Actual</h3>
+        <p><strong>Puntos:</strong> <span id="user-puntos">{{ user_profile.puntos_semanales }}</span></p>
+        <p><strong>Distancia:</strong> <span id="user-distancia">{{ user_profile.distancia_total_km }}</span> km</p>
+        <p><strong>Días activos:</strong> <span id="user-dias">{{ user_profile.dias_activos }}</span></p>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="statsChart"></canvas>
+    </div>
+  </section>
+
+  <!-- === CAMINATAS RECIENTES (3 ÚLTIMAS) === -->
+  <section class="recent-hikes-section animate__animated animate__fadeInUp" style="animation-delay: 0.4s;" aria-label="Caminatas Recientes">
+    <div class="hikes-box">
+      <h2 class="section-title">🚶 Mis 3 Últimas Caminatas</h2>
+      <div id="hikes-grid" class="hikes-grid">
+        {% for walk in user_walks %}
+          <article class="hike-card" aria-label="Caminata {{ walk.titulo }}">
+            <img src="{% if walk.image %}{{ walk.image.url }}{% else %}{% static 'images/imagenes/default.jpg' %}{% endif %}" alt="Imagen de {{ walk.titulo }}" class="hike-image">
+            <div class="hike-info">
+              <h5 class="hike-title">{{ walk.titulo }}</h5>
+              <p>📍 {{ walk.localizacion }} | 🗓️ {{ walk.fecha }}</p>
+              <p>{{ walk.distancia_km }} km | {{ walk.duration_horas }}h</p>
+              <span class="hike-tag">🌟 Puntos: {{ walk.puntos_caminata }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- === RECORRIDOS DE TOP 5 EN MAPA === -->
+  <section class="recorridos-section animate__animated animate__fadeInUp" aria-label="Recorridos en Mapa">
+    <h2 class="section-title">🗺️ Recorridos del Top 5</h2>
+    <div id="ranking-map" style="height: 500px; border-radius: 10px;"></div>
+  </section>
+
+</div>
+
+<!-- === MODAL RANKING COMPLETO === -->
+<div id="modal-ranking-completo" class="modal-ranking">
+  <div class="modal-content-ranking">
+    <span class="close-modal">&times;</span>
+    <h2>📊 Ranking Completo - Todos los Usuarios</h2>
+    <div id="ranking-completo-content" style="margin-top: 20px;">
+      <p>Cargando ranking completo...</p>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ================================
+  // VARIABLES GLOBALES
+  // ================================
+  let statsChart;
+  const rankingMap = L.map('ranking-map').setView([2.444814, -76.614739], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(rankingMap);
+
+  // Colores para cada usuario en el mapa
+  const userColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6'];
+
+  // ================================
+  // GRÁFICO DE ESTADÍSTICAS
+  // ================================
+  const ctx = document.getElementById('statsChart').getContext('2d');
+  const chartData = {{ chart_data|safe }};
+  
+  statsChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Puntos', 'Distancia (km)', 'Días activos'],
+      datasets: [{
+        label: 'Semana Actual',
+        data: chartData['Semana Actual'],
+        backgroundColor: ['#3498db', '#2ecc71', '#f39c12']
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: {
+        duration: 700,
+        easing: 'easeOutBounce'
+      },
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      }
+    }
+  });
+
+  // ================================
+  // ACTUALIZAR TOP 5 EN TIEMPO REAL
+  // ================================
+  function actualizarTop5() {
+    fetch('/api/top-5-ranking/')
+      .then(response => response.json())
+      .then(data => {
+        const rankingList = document.getElementById('ranking-list');
+        rankingList.innerHTML = '';
+        
+        data.forEach((user, idx) => {
+          const medals = ['🥇', '🥈', '🥉'];
+          const classes = ['gold', 'silver', 'bronze'];
+          
+          const li = document.createElement('li');
+          li.className = `ranking-item ${classes[idx] || ''}`;
+          li.innerHTML = `
+            <span>${medals[idx] || (idx + 1) + '.'} ${user.nombre_completo}</span>
+            <span class="user-points">${user.puntos} pts</span>
+          `;
+          rankingList.appendChild(li);
+        });
+      })
+      .catch(err => console.error('Error al actualizar top 5:', err));
+  }
+
+  // ================================
+  // ACTUALIZAR ESTADÍSTICAS DEL USUARIO
+  // ================================
+  function actualizarEstadisticasUsuario() {
+    fetch('/api/estadisticas-usuario/')
+      .then(response => response.json())
+      .then(data => {
+        // Actualizar valores en la tarjeta
+        document.getElementById('user-puntos').textContent = data.puntos_semanales;
+        document.getElementById('user-distancia').textContent = data.distancia_total_km;
+        document.getElementById('user-dias').textContent = data.dias_activos;
+        
+        // Actualizar gráfico
+        statsChart.data.datasets[0].data = [
+          data.puntos_semanales,
+          data.distancia_total_km,
+          data.dias_activos
+        ];
+        statsChart.update();
+      })
+      .catch(err => console.error('Error al actualizar estadísticas:', err));
+  }
+
+  // ================================
+  // CARGAR RECORRIDOS EN MAPA
+  // ================================
+  let recorridosLayer = L.layerGroup().addTo(rankingMap);
+  
+  function cargarRecorridosTop5() {
+    fetch('/api/recorridos-top5/')
+      .then(response => response.json())
+      .then(data => {
+        recorridosLayer.clearLayers();
+        
+        data.forEach((recorrido, idx) => {
+          if (recorrido.coords.length > 1) {
+            const color = userColors[idx] || '#95a5a6';
+            
+            const polyline = L.polyline(recorrido.coords, { 
+              color: color,
+              weight: 4,
+              opacity: 0.7
+            }).addTo(recorridosLayer);
+            
+            polyline.bindPopup(`
+              <strong>${recorrido.user}</strong><br>
+              ${recorrido.titulo}<br>
+              🌟 ${recorrido.puntos} puntos
+            `);
+          }
+        });
+      })
+      .catch(err => console.error('Error al cargar recorridos:', err));
+  }
+
+  // ================================
+  // MODAL DE RANKING COMPLETO
+  // ================================
+  const modal = document.getElementById('modal-ranking-completo');
+  const btnVerRanking = document.getElementById('btn-ver-ranking-completo');
+  const closeModal = document.querySelector('.close-modal');
+  
+  btnVerRanking.onclick = function() {
+    modal.style.display = 'block';
+    cargarRankingCompleto();
+  }
+  
+  closeModal.onclick = function() {
+    modal.style.display = 'none';
+  }
+  
+  window.onclick = function(event) {
+    if (event.target == modal) {
+      modal.style.display = 'none';
+    }
+  }
+  
+  function cargarRankingCompleto() {
+    fetch('/api/ranking-completo/')
+      .then(response => response.json())
+      .then(data => {
+        let html = '<table style="width: 100%; border-collapse: collapse;">';
+        html += '<thead><tr style="background: #34495e; color: white;">';
+        html += '<th style="padding: 10px;">Pos</th>';
+        html += '<th style="padding: 10px;">Usuario</th>';
+        html += '<th style="padding: 10px;">Puntos</th>';
+        html += '<th style="padding: 10px;">Distancia (km)</th>';
+        html += '<th style="padding: 10px;">Días Activos</th>';
+        html += '<th style="padding: 10px;">Caminatas</th>';
+        html += '</tr></thead><tbody>';
+        
+        data.forEach(user => {
+          html += `<tr style="border-bottom: 1px solid #ddd;">
+            <td style="padding: 10px; text-align: center;">${user.posicion}</td>
+            <td style="padding: 10px;">${user.nombre_completo}</td>
+            <td style="padding: 10px; text-align: center;">${user.puntos_semanales}</td>
+            <td style="padding: 10px; text-align: center;">${user.distancia_km}</td>
+            <td style="padding: 10px; text-align: center;">${user.dias_activos}</td>
+            <td style="padding: 10px; text-align: center;">${user.total_caminatas}</td>
+          </tr>`;
+        });
+        
+        html += '</tbody></table>';
+        document.getElementById('ranking-completo-content').innerHTML = html;
+      })
+      .catch(err => {
+        document.getElementById('ranking-completo-content').innerHTML = 
+          '<p style="color: red;">Error al cargar el ranking completo.</p>';
+      });
+  }
+
+  // ================================
+  // FUNCIONES AUXILIARES
+  // ================================
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // ================================
+  // INICIALIZACIÓN Y POLLING
+  // ================================
+  
+  // Solo actualizar estadísticas si el usuario está autenticado
+  {% if user_authenticated %}
+    actualizarEstadisticasUsuario();
+    
+    setInterval(() => {
+      actualizarEstadisticasUsuario();
+    }, 10000); // 10 segundos
+  {% endif %}
+
+  // Esto se ejecuta para todos (autenticados o no)
+  actualizarTop5();
+  cargarRecorridosTop5();
+
+  setInterval(() => {
+    actualizarTop5();
+  }, 10000);
+
+  setInterval(() => {
+    cargarRecorridosTop5();
+  }, 15000);
+
+</script>
+{% endblock %}

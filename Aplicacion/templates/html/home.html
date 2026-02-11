@@ -1,0 +1,346 @@
+{% extends 'html/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- ========== HERO SECTION ========== -->
+<section class="hero-section">
+    <div class="container text-center">
+        <h1>Descubre tu Próxima Aventura con Walk App</h1>
+        <p class="lead">Cada Paso Cuenta</p>
+        <a href="{% url 'registro' %}" class="btn btn-primary-cta">¡Únete Ahora!</a>
+    </div>
+</section>
+
+<!-- ========== ABOUT US SECTION ========== -->
+<section class="about-us-section section-padding">
+    <div class="container">
+        <div class="row">
+            <!-- Texto Principal -->
+            <div class="col-md-6 animate-on-scroll animate-from-left">
+                <h2>¿Quiénes Somos? Tu Compañero de Senderismo en Popayán</h2>
+                <p>
+                    En Walk App, creemos que cada paso es una oportunidad para conectar con la naturaleza 
+                    y con otros entusiastas. Hemos creado la plataforma ideal para explorar los hermosos 
+                    paisajes de Popayán y sus alrededores, desde senderos urbanos históricos hasta 
+                    desafiantes rutas de montaña.
+                </p>
+                <p>
+                    Nuestra misión es inspirar a más personas a salir, moverse y descubrir la belleza 
+                    natural y cultural que nos rodea, fomentando un estilo de vida activo y una 
+                    comunidad unida.
+                </p>
+            </div>
+
+            <!-- Características -->
+            <div class="col-md-6 animate-on-scroll animate-from-right">
+                <div class="features-grid">
+                    <div class="feature-item">
+                        <i class="fas fa-map-marked-alt fa-3x"></i>
+                        <h4>Rutas Verificadas</h4>
+                        <p>Descubre senderos detallados con información precisa.</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-users fa-3x"></i>
+                        <h4>Comunidad Activa</h4>
+                        <p>Conecta con caminantes, comparte experiencias y únete a grupos.</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-award fa-3x"></i>
+                        <h4>Desafíos y Recompensas</h4>
+                        <p>Participa en retos y sube en el ranking.</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-hiking fa-3x"></i>
+                        <h4>Guías Locales</h4>
+                        <p>Accede a recomendaciones de expertos y descubre lugares ocultos de Popayán.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== PORTFOLIO SECTION ========== -->
+<section class="portfolio section-padding" data-scroll-index="3">
+    <div class="container">
+        <!-- Título de Sección -->
+        <div class="section-title text-center animate-on-scroll animate-from-bottom">
+            <h3>Explora Nuestros Senderos en Popayán</h3>
+            <p>"Naturaleza que inspira, senderos que transforman."</p>
+            <span class="section-title-line"></span>
+        </div>
+
+        <!-- Filtros -->
+        <form method="get" action="" class="filters-form animate-on-scroll animate-from-bottom">
+            <div class="row">
+                <div class="col-md-4">
+                    <select class="form-select" name="dificultad" aria-label="Filtrar por Dificultad">
+                        <option value="">Todas las dificultades</option>
+                        <option value="baja" {% if request.GET.dificultad == 'baja' %}selected{% endif %}>Baja</option>
+                        <option value="media" {% if request.GET.dificultad == 'media' %}selected{% endif %}>Media</option>
+                        <option value="alta" {% if request.GET.dificultad == 'alta' %}selected{% endif %}>Alta</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" name="longitud" aria-label="Filtrar por Distancia">
+                        <option value="">Todas las distancias</option>
+                        <option value="5" {% if request.GET.longitud == '5' %}selected{% endif %}>Menos de 5 km</option>
+                        <option value="10" {% if request.GET.longitud == '10' %}selected{% endif %}>5-10 km</option>
+                        <option value="100" {% if request.GET.longitud == '100' %}selected{% endif %}>Más de 10 km</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="buscar" class="form-control" placeholder="Buscar ruta..." value="{{ request.GET.buscar }}">
+                </div>
+            </div>
+            <div class="text-center mt-3">
+                <button type="submit" class="btn btn-success">Filtrar</button>
+                <a href="{% url 'home' %}" class="btn btn-secondary ms-2">Limpiar Filtros</a>
+            </div>
+        </form>
+
+        <!-- Galería de Rutas -->
+        <div class="gallery-grid mt-5">
+            {% for ruta in rutas %}
+            <div class="gallery-item animate-on-scroll animate-from-bottom">
+                {% if ruta.imagen %}
+                    <img src="{{ ruta.imagen.url }}" alt="{{ ruta.nombre_ruta }}">
+                {% else %}
+                    <img src="{% static 'images/default.jpg' %}" alt="Ruta sin imagen">
+                {% endif %}
+                
+                <div class="image-title">{{ ruta.nombre_ruta }}</div>
+                
+                <div class="overlay-img">
+                    <h4>{{ ruta.nombre_ruta }}</h4>
+                    <h6>{{ ruta.descripcion|truncatechars:60 }}</h6>
+                    <h5>Distancia: {{ ruta.distancia }} km</h5>
+                    <p>Dificultad: {{ ruta.dificultad|capfirst }}</p>
+                    <div class="overlay-buttons">
+                        <a href="{% url 'detalle_ruta' ruta.id %}" class="btn btn-map">
+                            <i class="fas fa-map-marked-alt"></i> Ver ruta
+                        </a>
+                        <button class="btn btn-save" onclick="guardarRuta(event, {{ ruta.id }})">
+                            <i class="fas fa-heart"></i> Guardar ruta
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <p class="text-muted">No se encontraron rutas con los filtros seleccionados.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Botón Ver Más -->
+        <div class="text-center mt-5">
+            <a href="{% url 'rutas' %}" class="btn btn-secondary-load-more">Ver Todas las Rutas</a>
+        </div>
+    </div>
+</section>
+
+<!-- ========== TESTIMONIALS SECTION ========== -->
+<section class="testimonials-section section-padding bg-light">
+    <div class="container">
+        <!-- Título -->
+        <div class="section-title text-center animate-on-scroll animate-from-bottom">
+            <h3>Lo que Dicen Nuestros Caminantes</h3>
+            <p>"Experiencias reales, aventuras inolvidables."</p>
+            <span class="section-title-line"></span>
+        </div>
+
+        <!-- Testimonios -->
+        <div class="row">
+            <div class="col-md-4 animate-on-scroll animate-from-left">
+                <div class="testimonial-card">
+                    <p>"Walk App ha transformado mis caminatas. Encuentro rutas increíbles y la comunidad es fantástica."</p>
+                    <div class="author-info">
+                        <img src="{% static 'images/home_imgs/testimonio-1.png' %}" alt="Juan Pérez - Explorador Activo" class="img-fluid rounded-circle">
+                        <h5>Juan Pérez</h5>
+                        <span>Explorador Activo</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 animate-on-scroll animate-from-bottom">
+                <div class="testimonial-card">
+                    <p>"Me encanta la función de dificultad y distancia. Siempre encuentro la ruta perfecta para mi nivel."</p>
+                    <div class="author-info">
+                        <img src="{% static 'images/home_imgs/testimonio-2.png' %}" alt="María González - Amante de la Naturaleza" class="img-fluid rounded-circle">
+                        <h5>María González</h5>
+                        <span>Amante de la Naturaleza</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 animate-on-scroll animate-from-right">
+                <div class="testimonial-card">
+                    <p>"La app es súper intuitiva. Ahora planificar mis salidas es mucho más fácil y divertido."</p>
+                    <div class="author-info">
+                        <img src="{% static 'images/home_imgs/testimonio-3.png' %}" alt="Carlos Rodríguez - Caminante Urbano" class="img-fluid rounded-circle">
+                        <h5>Carlos Rodríguez</h5>
+                        <span>Caminante Urbano</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== CAROUSEL SECTION ========== -->
+<section class="conocenos-web section-padding" aria-labelledby="conocenos-title">
+    <div class="container">
+        <h2 id="conocenos-title" class="text-center mb-4">Explora, Comparte y Conecta</h2>
+
+        <div id="conocenosCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000" role="region" aria-label="Mensajes destacados de la plataforma">
+            
+            <!-- Indicadores -->
+            <div class="carousel-indicators">
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Mensaje 1"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="1" aria-label="Mensaje 2"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="2" aria-label="Mensaje 3"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="3" aria-label="Mensaje 4"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="4" aria-label="Mensaje 5"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="5" aria-label="Mensaje 6"></button>
+            </div>
+
+            <!-- Contenido del Carrusel -->
+            <div class="carousel-inner text-center">
+                <div class="carousel-item active">
+                    <p class="carousel-text fs-4">Descarga mapas y rutas para navegación offline.</p>
+                </div>
+                <div class="carousel-item">
+                    <p class="carousel-text fs-4">Planifica tu aventura con mapas, rutas y recomendaciones.</p>
+                </div>
+                <div class="carousel-item">
+                    <p class="carousel-text fs-4">Comparte tus recorridos y experiencias con otros caminantes.</p>
+                </div>
+                <div class="carousel-item">
+                    <p class="carousel-text fs-4">Conéctate con la naturaleza desde tu smartphone.</p>
+                </div>
+                <div class="carousel-item">
+                    <p class="carousel-text fs-4">Rutas, mapas y más a un clic.</p>
+                </div>
+                <div class="carousel-item">
+                    <p class="carousel-text fs-4">La herramienta ideal para caminantes.</p>
+                </div>
+            </div>
+
+            <!-- Controles -->
+            <button class="carousel-control-prev" type="button" data-bs-target="#conocenosCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Anterior</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#conocenosCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Siguiente</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- ========== CTA SECTION ========== -->
+<section class="cta-section5 text-white text-center">
+    <div class="container animate-on-scroll animate-from-bottom">
+        <h2>¿Listo para Explorar Popayán?</h2>
+        <p class="lead">Únete a la comunidad de Walk App y empieza tu próxima caminata hoy mismo.</p>
+        <div class="cta-buttons mt-4">
+            <a href="{% url 'registro' %}" class="btn btn-success-lg me-3">
+                <i class="fas fa-user-plus"></i> Regístrate Gratis
+            </a>
+            <a href="https://play.google.com/store" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-lg">
+                <i class="fab fa-google-play"></i> Descarga la App
+            </a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/scroll-animaciones.js' %}"></script>
+    <script>
+        // Variable para verificar autenticación (se evalúa en el servidor)
+        const userIsAuthenticated = {% if user.is_authenticated %}true{% else %}false{% endif %};
+        
+        // Función para guardar rutas (favoritos)
+        function guardarRuta(event, rutaId) {
+            // Obtener el botón que fue clickeado
+            const btn = event.target.closest('.btn-save');
+            
+            // Verificar si el usuario está autenticado
+            if (userIsAuthenticated) {
+                fetch(`/api/rutas/${rutaId}/guardar/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Cambiar el ícono y texto del botón
+                        const icon = btn.querySelector('i');
+                        
+                        if (data.guardada) {
+                            // Ruta guardada
+                            icon.className = 'fas fa-heart';
+                            btn.innerHTML = '<i class="fas fa-heart"></i> Guardada';
+                            btn.classList.add('saved');
+                            mostrarNotificacion('¡Ruta guardada en tus favoritos!', 'success');
+                        } else {
+                            // Ruta removida
+                            icon.className = 'far fa-heart';
+                            btn.innerHTML = '<i class="far fa-heart"></i> Guardar ruta';
+                            btn.classList.remove('saved');
+                            mostrarNotificacion('Ruta eliminada de favoritos', 'info');
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    mostrarNotificacion('Error al guardar la ruta', 'error');
+                });
+            } else {
+                // Redirigir al login si no está autenticado
+                mostrarNotificacion('Debes iniciar sesión para guardar rutas', 'warning');
+                setTimeout(() => {
+                    window.location.href = "{% url 'login' %}?next={{ request.path }}";
+                }, 1500);
+            }
+        }
+
+        // Función para mostrar notificaciones
+        function mostrarNotificacion(mensaje, tipo) {
+            // Mapeo de tipos a clases de Bootstrap
+            const tipoClase = {
+                'success': 'success',
+                'error': 'danger',
+                'warning': 'warning',
+                'info': 'info'
+            };
+            
+            const notificacion = document.createElement('div');
+            notificacion.className = `alert alert-${tipoClase[tipo] || 'info'} alert-dismissible fade show notification-toast`;
+            notificacion.innerHTML = `
+                ${mensaje}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            `;
+            notificacion.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            
+            document.body.appendChild(notificacion);
+            
+            // Auto-cerrar después de 3 segundos
+            setTimeout(() => {
+                notificacion.remove();
+            }, 3000);
+        }
+    </script>
+{% endblock %}

@@ -1,0 +1,324 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Crear Nueva Ruta</title>
+
+    <!-- CSS principal -->
+    <link rel="stylesheet" href="{% static 'css/rutas/creacion.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- ICONOS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    
+</head>
+<body>
+
+    {% include 'html/partials/navbar.html' %}
+
+    <main class="form-container fade-in">
+        <h1 class="title-page">
+            <i class="fas fa-walking"></i> Crear Nueva Ruta a Pie
+        </h1>
+
+        {% if form.errors %}
+        <div class="form-errors">
+            <h3><i class="fas fa-exclamation-circle"></i> Revisa los siguientes errores</h3>
+            <ul>
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" class="ruta-form" id="rutaForm">
+            {% csrf_token %}
+
+            <!-- Campo: Imagen -->
+            <div class="form-group">
+                <label for="id_imagen"><i class="fas fa-image"></i> Imagen de la Ruta</label>
+                
+                <label class="file-upload">
+                    <i class="fas fa-upload"></i> Seleccionar Imagen
+                    {{ form.imagen }}
+                </label>
+
+                <span id="file-name" class="file-text">No se ha seleccionado ningún archivo</span>
+            </div>
+
+            <!-- Campos dinámicos (excepto imagen y coordenadas) -->
+            {% for field in form %}
+                {% if field.name != 'imagen' and field.name != 'coordenadas_ruta' %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">
+                        {% if field.name == 'ubicacion_inicio' %}
+                            <i class="fas fa-map-marker-alt"></i>
+                        {% elif field.name == 'ubicacion_fin' %}
+                            <i class="fas fa-flag-checkered"></i>
+                        {% endif %}
+                        {{ field.label }}
+                    </label>
+                    {{ field }}
+                </div>
+                {% endif %}
+            {% endfor %}
+
+            <!-- SECCIÓN DEL MAPA INTERACTIVO -->
+            <div class="form-group">
+                <label><i class="fas fa-route"></i> Trazar Ruta a Pie en el Mapa</label>
+                
+                <div class="map-instructions">
+                    <strong><i class="fas fa-info-circle"></i> Instrucciones:</strong>
+                    <ul>
+                        <li><strong>Modo Ruta a Pie:</strong> Los puntos se conectarán en línea recta</li>
+                        <li>No se respetan direcciones de calles ni sentidos viales</li>
+                        <li>Perfecto para rutas por parques, senderos o caminos directos</li>
+                        <li>Haz clic en el mapa para agregar puntos de paso</li>
+                        <li>Puedes eliminar puntos individuales si te equivocas</li>
+                        <li>La distancia se calcula automáticamente</li>
+                    </ul>
+                </div>
+
+                <div id="map-creator"></div>
+
+                <div class="route-info" id="route-info" style="display: none;">
+                    <strong><i class="fas fa-info-circle"></i> Información de la Ruta:</strong>
+                    <p><i class="fas fa-ruler"></i> Distancia total: <span id="route-distance">0</span> km</p>
+                    <p><i class="fas fa-clock"></i> Tiempo estimado caminando: <span id="route-time">0</span> min (aprox. 5 km/h)</p>
+                </div>
+
+                <div class="coordinates-list" id="coord-list">
+                    <strong><i class="fas fa-map-pin"></i> Puntos marcados: <span id="point-count">0</span></strong>
+                    <div id="coord-items"></div>
+                </div>
+
+                <button type="button" id="clear-route" class="btn btn-warning" style="margin-top: 10px;">
+                    <i class="fas fa-eraser"></i> Limpiar Ruta
+                </button>
+
+                <!-- Campo oculto para guardar las coordenadas -->
+                {{ form.coordenadas_ruta }}
+            </div>
+
+            <!-- Botones -->
+            <div class="form-buttons">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Guardar Ruta
+                </button>
+
+                <a href="{% url 'rutas' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+            </div>
+
+        </form>
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Mostrar nombre del archivo
+        const inputFile = document.getElementById('id_imagen');
+        const fileNameDisplay = document.getElementById('file-name');
+
+        inputFile.addEventListener('change', () => {
+            fileNameDisplay.textContent = 
+                inputFile.files.length > 0 
+                ? inputFile.files[0].name 
+                : 'No se ha seleccionado ningún archivo';
+        });
+
+        // ====================================
+        // MAPA INTERACTIVO PARA CREAR RUTA A PIE
+        // ====================================
+        
+        // Inicializar mapa centrado en Popayán, Colombia
+        const mapCreator = L.map('map-creator').setView([2.4448, -76.6147], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(mapCreator);
+
+        // Variables globales
+        let routeCoordinates = [];
+        let markers = [];
+        let routeLine = null;
+
+        // Función para actualizar la visualización de coordenadas
+        function updateCoordinatesList() {
+            const coordItems = document.getElementById('coord-items');
+            const pointCount = document.getElementById('point-count');
+            const coordInput = document.getElementById('id_coordenadas_ruta');
+            
+            pointCount.textContent = routeCoordinates.length;
+            
+            coordItems.innerHTML = '';
+            
+            // Mostrar puntos
+            routeCoordinates.forEach((coord, index) => {
+                const item = document.createElement('div');
+                item.className = 'coord-item';
+                item.innerHTML = `
+                    <span><i class="fas fa-map-pin"></i> Punto ${index + 1}: [${coord[0].toFixed(6)}, ${coord[1].toFixed(6)}]</span>
+                    <button type="button" onclick="removePoint(${index})">
+                        <i class="fas fa-trash"></i> Eliminar
+                    </button>
+                `;
+                coordItems.appendChild(item);
+            });
+
+            // Guardar coordenadas en el campo oculto como JSON
+            coordInput.value = JSON.stringify(routeCoordinates);
+        }
+
+        // Función para dibujar la ruta a pie (líneas directas)
+        function drawWalkingRoute() {
+            // Limpiar línea anterior
+            if (routeLine) {
+                mapCreator.removeLayer(routeLine);
+            }
+            
+            if (routeCoordinates.length < 2) {
+                document.getElementById('route-info').style.display = 'none';
+                return;
+            }
+            
+            // Dibujar línea verde directa entre puntos
+            routeLine = L.polyline(routeCoordinates, {
+                color: '#28a745',
+                weight: 5,
+                opacity: 0.8,
+                dashArray: '10, 5',
+                lineJoin: 'round',
+                lineCap: 'round'
+            }).addTo(mapCreator);
+            
+            // Ajustar vista para mostrar toda la ruta
+            mapCreator.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+            
+            // Calcular distancia total en línea recta
+            let totalDistance = 0;
+            for (let i = 1; i < routeCoordinates.length; i++) {
+                const from = L.latLng(routeCoordinates[i-1]);
+                const to = L.latLng(routeCoordinates[i]);
+                totalDistance += from.distanceTo(to);
+            }
+            
+            // Convertir a kilómetros
+            const distanceKm = (totalDistance / 1000).toFixed(2);
+            
+            // Estimar tiempo caminando (velocidad promedio: 5 km/h)
+            const timeMin = Math.round((totalDistance / 1000) * 12); // 12 minutos por km
+            
+            // Mostrar información
+            document.getElementById('route-distance').textContent = distanceKm;
+            document.getElementById('route-time').textContent = timeMin;
+            document.getElementById('route-info').style.display = 'block';
+            
+            // Actualizar el campo de longitud automáticamente
+            const longitudInput = document.getElementById('id_longitud');
+            if (longitudInput) {
+                longitudInput.value = distanceKm;
+            }
+        }
+
+        // Agregar punto al hacer clic en el mapa
+        mapCreator.on('click', function(e) {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+            
+            // Agregar coordenada al array
+            routeCoordinates.push([lat, lng]);
+            
+            // Crear marcador verde personalizado
+            const markerIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background-color: #28a745; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+            
+            const marker = L.marker([lat, lng], {icon: markerIcon}).addTo(mapCreator);
+            marker.bindPopup(`<strong>Punto ${routeCoordinates.length}</strong><br>Lat: ${lat.toFixed(6)}<br>Lng: ${lng.toFixed(6)}`);
+            markers.push(marker);
+            
+            // Dibujar/actualizar la ruta
+            drawWalkingRoute();
+            updateCoordinatesList();
+        });
+
+        // Función para eliminar un punto
+        window.removePoint = function(index) {
+            // Eliminar coordenada
+            routeCoordinates.splice(index, 1);
+            
+            // Eliminar marcador del mapa
+            mapCreator.removeLayer(markers[index]);
+            markers.splice(index, 1);
+            
+            // Redibujar la ruta
+            drawWalkingRoute();
+            updateCoordinatesList();
+            
+            // Si no quedan puntos, ocultar info
+            if (routeCoordinates.length === 0) {
+                document.getElementById('route-info').style.display = 'none';
+            }
+        };
+
+        // Función para limpiar toda la ruta
+        function clearRoute() {
+            if (routeCoordinates.length === 0) {
+                alert('No hay ruta para borrar');
+                return;
+            }
+            
+            if (confirm('¿Estás seguro de que deseas borrar toda la ruta?')) {
+                // Limpiar marcadores
+                markers.forEach(marker => mapCreator.removeLayer(marker));
+                markers = [];
+                
+                // Limpiar línea
+                if (routeLine) {
+                    mapCreator.removeLayer(routeLine);
+                    routeLine = null;
+                }
+                
+                // Limpiar array de coordenadas
+                routeCoordinates = [];
+                
+                // Actualizar vista
+                document.getElementById('route-info').style.display = 'none';
+                updateCoordinatesList();
+                
+                // Centrar mapa de nuevo
+                mapCreator.setView([2.4448, -76.6147], 13);
+            }
+        }
+
+        document.getElementById('clear-route').addEventListener('click', clearRoute);
+
+        // Validación antes de enviar el formulario
+        document.getElementById('rutaForm').addEventListener('submit', function(e) {
+            if (routeCoordinates.length < 2) {
+                e.preventDefault();
+                alert('Debes marcar al menos 2 puntos para crear una ruta');
+                return false;
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,282 @@
+/* ===== JUEGOS.CSS PREMIUM - VERSION LIMPIA Y ESCALABLE ===== */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* Variables de color unificadas */
+  --verde-principal: #00cc2e;
+  --verde-hover: #00ff37;
+  --verde-oscuro: #1a5029;
+  
+  /* Otros colores */
+  --gris-fondo: #f0f2f5;
+  --blanco: #ffffff;
+  --texto-oscuro: #1e1e1e;
+  --texto-gris: #555;
+  
+  /* Sombras actualizadas */
+  --sombra: 0 8px 30px rgba(0, 204, 46, 0.15);
+  --sombra-hover: 0 15px 40px rgba(0, 204, 46, 0.25);
+  
+  /* Estilos */
+  --radio: 20px;
+  --transicion: 0.35s ease;
+}
+
+body {
+  background: linear-gradient(
+      135deg,
+      rgba(0, 204, 46, 0.05) 0%,
+      rgba(0, 255, 55, 0.03) 50%,
+      rgba(0, 204, 46, 0.05) 100%
+    ),
+    url(../images/fotos/Wallpaper_Rutas.png) center center fixed;
+  background-size: cover;
+  font-family: "Poppins", sans-serif;
+  min-height: 100vh;
+}
+
+/* ===== CONTENEDOR ===== */
+
+.juegos-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 160px 40px 80px;
+}
+
+/* ===== TITULO ===== */
+
+.titulo-juegos {
+  text-align: center;
+  color: var(--verde-oscuro);
+  font-size: 3.2rem;
+  font-weight: 700;
+  margin-bottom: 60px;
+  position: relative;
+}
+
+.titulo-juegos::after {
+  content: "";
+  position: absolute;
+  bottom: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--verde-principal),
+    var(--verde-hover)
+  );
+  border-radius: 10px;
+}
+
+/* ===== GRID ===== */
+
+.juegos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 48px;
+}
+
+/* ===== CARD BASE ===== */
+
+.juego-card {
+  position: relative;
+  border-radius: var(--radio);
+  overflow: hidden;
+  min-height: 380px;
+  box-shadow: var(--sombra);
+  transition: var(--transicion);
+  background-size: cover;
+  background-position: center;
+  border: 2px solid transparent;
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.juego-card:hover {
+  transform: translateY(-10px);
+  box-shadow: var(--sombra-hover);
+  border-color: var(--verde-principal);
+}
+
+/* ===== OVERLAY ===== */
+
+.juego-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.45);
+  transition: var(--transicion);
+}
+
+.juego-card:hover .juego-overlay {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+/* ===== CONTENIDO ===== */
+
+.juego-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 55px 35px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+}
+
+/* ===== ICONO ===== */
+
+.icono-juego {
+  font-size: 4.5rem;
+  color: var(--verde-principal);
+  margin-bottom: 20px;
+  transition: var(--transicion);
+  filter: drop-shadow(0 4px 8px rgba(0, 204, 46, 0.2));
+}
+
+.juego-card:hover .icono-juego {
+  transform: scale(1.1) rotate(2deg);
+  color: var(--verde-hover);
+}
+
+/* ===== TEXTOS ===== */
+
+.juego-card h2 {
+  font-size: 2rem;
+  color: var(--texto-oscuro);
+  margin-bottom: 12px;
+}
+
+.juego-card p {
+  font-size: 1.05rem;
+  color: var(--texto-gris);
+  line-height: 1.6;
+  margin-bottom: 30px;
+}
+
+/* ===== BOTON ===== */
+
+.btn-jugar {
+  padding: 14px 40px;
+  background: linear-gradient(
+    135deg,
+    var(--verde-principal),
+    var(--verde-hover)
+  );
+  color: white;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.05rem;
+  transition: var(--transicion);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 204, 46, 0.3);
+}
+
+.btn-jugar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  left: -100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  transition: var(--transicion);
+}
+
+.btn-jugar:hover::before {
+  left: 100%;
+}
+
+.btn-jugar:hover {
+  transform: scale(1.05);
+}
+
+/* ===== FONDOS POR JUEGO ===== */
+
+.juego-card.trivia {
+  background-image: url("../images/imagenes/fondo-juego.jpg");
+}
+
+.juego-card.mapa {
+  background-image: url("../images/imagenes/fondo-mapa.png");
+}
+
+/* ===== ANIMACION ===== */
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== ACCESIBILIDAD ===== */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 1024px) {
+  .titulo-juegos {
+    font-size: 2.8rem;
+  }
+
+  .juegos-grid {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .juegos-wrapper {
+    padding: 120px 25px 60px;
+  }
+
+  .titulo-juegos {
+    font-size: 2.3rem;
+  }
+
+  .juego-content {
+    padding: 45px 25px;
+  }
+
+  .icono-juego {
+    font-size: 4rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .juegos-wrapper {
+    padding: 100px 20px 50px;
+  }
+
+  .titulo-juegos {
+    font-size: 2rem;
+  }
+
+  .icono-juego {
+    font-size: 3.3rem;
+  }
+}

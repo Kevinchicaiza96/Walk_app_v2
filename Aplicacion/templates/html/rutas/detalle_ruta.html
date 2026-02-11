@@ -1,0 +1,425 @@
+{% extends 'html/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/rutas/detalle.css' %}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  
+
+{% endblock %}
+
+{% block title %}{{ ruta.nombre_ruta }} - Detalles{% endblock %}
+
+{% block content %}
+<div class="detalle-container container py-4">
+  <h1>{{ ruta.nombre_ruta }}</h1>
+
+  <!-- Badge de dispositivo -->
+  <div class="text-center mb-3">
+    <span class="device-badge" id="device-badge">
+      <i class="fas fa-desktop"></i> Detectando dispositivo...
+    </span>
+  </div>
+
+  <section class="info-basica">
+    <div class="info-item">
+      <i class="fas fa-align-left"></i>
+      <div class="info-texto">
+        <strong>Descripción</strong>
+        <p>{{ ruta.descripcion|default:"Sin descripción disponible" }}</p>
+      </div>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-ruler-horizontal"></i>
+      <div class="info-texto">
+        <strong>Longitud</strong>
+        <p>{{ ruta.longitud }} km</p>
+      </div>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-mountain"></i>
+      <div class="info-texto">
+        <strong>Dificultad</strong>
+        <p>{{ ruta.get_dificultad_display }}</p>
+      </div>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-map-marker-alt"></i>
+      <div class="info-texto">
+        <strong>Ubicación</strong>
+        <p>{{ ruta.ubicacion|default:"No especificada" }}</p>
+      </div>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-stopwatch"></i>
+      <div class="info-texto">
+        <strong>Duración estimada</strong>
+        <p>{{ ruta.duracion_estimada|default:"No especificada" }}</p>
+      </div>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-map-pin"></i>
+      <div class="info-texto">
+        <strong>Inicio</strong>
+        <p>{{ ruta.ubicacion_inicio|default:"No especificado" }}</p>
+      </div>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-flag-checkered"></i>
+      <div class="info-texto">
+        <strong>Fin</strong>
+        <p>{{ ruta.ubicacion_fin|default:"No especificado" }}</p>
+      </div>
+    </div>
+  </section>
+
+  {% if ruta.puntos_interes %}
+  <section class="recomendaciones">
+    <h2><i class="fas fa-star"></i> Puntos de Interés</h2>
+    <p>{{ ruta.puntos_interes }}</p>
+  </section>
+  {% endif %}
+
+  <section class="recomendaciones">
+    <h2><i class="fas fa-lightbulb"></i> Recomendaciones</h2>
+    <ul>
+      <li><i class="fas fa-check-circle"></i> Llevar suficiente agua.</li>
+      <li><i class="fas fa-check-circle"></i> Usar protector solar y sombrero.</li>
+      <li><i class="fas fa-check-circle"></i> Llevar calzado adecuado para senderismo.</li>
+      <li><i class="fas fa-check-circle"></i> No dejar basura en el camino.</li>
+      <li><i class="fas fa-check-circle"></i> Respetar la flora y fauna del lugar.</li>
+    </ul>
+  </section>
+
+  {% if user.is_authenticated %}
+    <section class="acciones mb-4">
+      {% if es_favorita %}
+        <a href="{% url 'quitar_favorita' ruta.id %}" class="btn btn-danger">
+          <i class="fas fa-times-circle"></i> Quitar de Favoritas
+        </a>
+      {% else %}
+        <a href="{% url 'marcar_favorita' ruta.id %}" class="btn btn-success">
+          <i class="fas fa-star"></i> Marcar como Favorita
+        </a>
+      {% endif %}
+      <a href="{% url 'rutas' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Volver a la Lista de Rutas
+      </a>
+    </section>
+  {% else %}
+    <p><a href="{% url 'login' %}">Inicia sesión</a> para marcar esta ruta como favorita.</p>
+  {% endif %}
+
+  {% if request.user.is_superuser %}
+    <form action="{% url 'eliminar_ruta' ruta.id %}" method="post" class="mb-4 d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger" onclick="return confirm('¿Estás seguro de que deseas eliminar esta ruta?');">
+        <i class="fas fa-trash-alt"></i> Eliminar Ruta
+      </button>
+    </form>
+  {% endif %}
+
+  {% if ruta.imagen %}
+  <section class="carrusel-ruta my-5">
+    <h2 class="text-center mb-4"><i class="fas fa-images"></i> Exploración Visual</h2>
+    <div id="carouselRuta" class="carousel slide" data-bs-ride="carousel">
+      <div class="carousel-inner rounded shadow">
+        <div class="carousel-item active">
+          <img src="{{ ruta.imagen.url }}" class="d-block w-100" alt="{{ ruta.nombre_ruta }}" style="max-height: 400px; object-fit: cover;">
+          <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-2">
+            <h5>Vista de la Ruta</h5>
+            <p>{{ ruta.nombre_ruta }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="mapa mb-4">
+    <h2><i class="fas fa-map"></i> Mapa de la Ruta</h2>
+    <div id="map" style="height: 500px; border-radius: 8px;"></div>
+  </section>
+
+  <!-- Sección de Iniciar Ruta con QR -->
+  {% if user.is_authenticated %}
+  <div class="text-center my-4">
+    <button id="btn-iniciar-ruta" class="btn btn-primary btn-lg" onclick="checkDeviceAndStart()">
+      <i class="fas fa-play"></i> Iniciar Ruta
+    </button>
+    
+    <!-- Botón para mostrar QR (solo visible en desktop) -->
+    <button id="btn-mostrar-qr" class="btn btn-outline-secondary btn-lg ms-2" onclick="toggleQRCode()" style="display: none;">
+      <i class="fas fa-qrcode"></i> Ver Código QR
+    </button>
+  </div>
+
+  <!-- Sección del código QR -->
+  <div id="qr-section" class="qr-section" style="display: none;">
+    <div class="qr-container">
+      <h3><i class="fas fa-qrcode"></i> Escanea para abrir en tu móvil</h3>
+      <img src="{% url 'generar_qr_ruta' ruta.id %}" alt="Código QR de la ruta" class="qr-image">
+      <p class="qr-instructions">
+        <i class="fas fa-mobile-alt"></i> Escanea este código con la cámara de tu celular para acceder directamente a esta ruta
+      </p>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center my-4">
+    <button class="btn btn-primary btn-lg" onclick="showLoginAlert()">
+      <i class="fas fa-play"></i> Iniciar Ruta
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal de advertencia de dispositivo -->
+<div id="device-warning-modal" class="device-warning-modal">
+  <div class="device-warning-content">
+    <i class="fas fa-mobile-alt device-warning-icon"></i>
+    <h2 class="device-warning-title">📱 Dispositivo No Compatible</h2>
+    <p class="device-warning-text">
+      Para iniciar una ruta necesitas usar tu <strong>teléfono móvil</strong>.<br><br>
+      El tracking GPS requiere un dispositivo con geolocalización activa y movilidad.
+      <br><br>
+      <strong>💡 Opciones:</strong>
+    </p>
+    <div style="margin: 20px 0;">
+      <button class="device-warning-btn" onclick="closeDeviceModal(); document.getElementById('qr-section').style.display='block'; document.getElementById('qr-section').scrollIntoView({behavior: 'smooth', block: 'center'});">
+        <i class="fas fa-qrcode"></i> Ver Código QR
+      </button>
+      <br><br>
+      <small style="color: #999;">O accede desde el navegador de tu celular</small>
+    </div>
+    <button class="device-warning-btn" onclick="closeDeviceModal()" style="background: #9e9e9e;">
+      <i class="fas fa-times"></i> Cerrar
+    </button>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ====================================
+    // DETECCIÓN DE DISPOSITIVO MÓVIL
+    // ====================================
+    
+    function isMobileDevice() {
+      const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+      
+      // Detectar iOS
+      const isIOS = /iPad|iPhone|iPod/.test(userAgent) && !window.MSStream;
+      
+      // Detectar Android
+      const isAndroid = /android/i.test(userAgent);
+      
+      // Detectar Windows Phone
+      const isWindowsPhone = /windows phone/i.test(userAgent);
+      
+      // Detectar por tamaño de pantalla (backup)
+      const isTouchScreen = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const isSmallScreen = window.innerWidth <= 768;
+      
+      return isIOS || isAndroid || isWindowsPhone || (isTouchScreen && isSmallScreen);
+    }
+
+    function getDeviceType() {
+      const userAgent = navigator.userAgent.toLowerCase();
+      
+      if (/iphone|ipod/.test(userAgent)) return 'iPhone/iPod';
+      if (/ipad/.test(userAgent)) return 'iPad';
+      if (/android/.test(userAgent)) {
+        if (/mobile/.test(userAgent)) return 'Android Phone';
+        return 'Android Tablet';
+      }
+      if (/windows phone/.test(userAgent)) return 'Windows Phone';
+      if (/mac/.test(userAgent)) return 'Mac';
+      if (/linux/.test(userAgent)) return 'Linux';
+      if (/windows/.test(userAgent)) return 'Windows PC';
+      
+      return 'Dispositivo Desconocido';
+    }
+
+    // Actualizar badge de dispositivo
+    function updateDeviceBadge() {
+      const badge = document.getElementById('device-badge');
+      const btnQR = document.getElementById('btn-mostrar-qr');
+      const deviceType = getDeviceType();
+      const isMobile = isMobileDevice();
+      
+      if (isMobile) {
+        badge.className = 'device-badge mobile';
+        badge.innerHTML = `<i class="fas fa-mobile-alt"></i> ${deviceType} <i class="fas fa-check-circle"></i>`;
+        // Ocultar botón QR en móvil
+        if (btnQR) btnQR.style.display = 'none';
+      } else {
+        badge.className = 'device-badge desktop';
+        badge.innerHTML = `<i class="fas fa-desktop"></i> ${deviceType} <i class="fas fa-exclamation-triangle"></i>`;
+        // Mostrar botón QR en desktop
+        if (btnQR) btnQR.style.display = 'inline-block';
+      }
+    }
+
+    // Función para mostrar/ocultar QR
+    function toggleQRCode() {
+      const qrSection = document.getElementById('qr-section');
+      if (qrSection.style.display === 'none') {
+        qrSection.style.display = 'block';
+        qrSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        qrSection.style.display = 'none';
+      }
+    }
+
+    // Llamar al cargar la página
+    updateDeviceBadge();
+
+    // Función para verificar dispositivo antes de iniciar ruta
+    function checkDeviceAndStart() {
+      if (isMobileDevice()) {
+        // Es móvil, permitir iniciar
+        window.location.href = "{% url 'iniciar_ruta' ruta.id %}";
+      } else {
+        // No es móvil, mostrar advertencia
+        showDeviceModal();
+      }
+    }
+
+    function showDeviceModal() {
+      document.getElementById('device-warning-modal').style.display = 'block';
+      document.body.style.overflow = 'hidden';
+      
+      // Mostrar automáticamente el QR después de cerrar el modal
+      setTimeout(() => {
+        const qrSection = document.getElementById('qr-section');
+        if (qrSection) {
+          qrSection.style.display = 'block';
+          setTimeout(() => {
+            qrSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 500);
+        }
+      }, 100);
+    }
+
+    function closeDeviceModal() {
+      document.getElementById('device-warning-modal').style.display = 'none';
+      document.body.style.overflow = 'auto';
+    }
+
+    // Cerrar modal al hacer clic fuera
+    document.getElementById('device-warning-modal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeDeviceModal();
+      }
+    });
+
+    // ====================================
+    // MAPA DE LEAFLET
+    // ====================================
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      const coordenadasRutaJSON = '{{ ruta.coordenadas_ruta|escapejs }}';
+      let coordenadasRuta = null;
+
+      try {
+        if (coordenadasRutaJSON && coordenadasRutaJSON !== 'null' && coordenadasRutaJSON !== '') {
+          coordenadasRuta = JSON.parse(coordenadasRutaJSON);
+        }
+      } catch (e) {
+        console.error('Error al parsear coordenadas:', e);
+      }
+
+      if (coordenadasRuta && Array.isArray(coordenadasRuta) && coordenadasRuta.length > 0) {
+        const mapa = L.map('map').setView(coordenadasRuta[0], 15);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        }).addTo(mapa);
+
+        const ruta = L.polyline(coordenadasRuta, { 
+          color: 'blue',
+          weight: 4,
+          opacity: 0.7
+        }).addTo(mapa);
+        
+        mapa.fitBounds(ruta.getBounds());
+
+        L.marker(coordenadasRuta[0], {
+          icon: L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+          })
+        }).addTo(mapa)
+          .bindPopup("<b>Inicio</b><br>{{ ruta.ubicacion_inicio|default:'Punto de partida'|escapejs }}")
+          .openPopup();
+
+        L.marker(coordenadasRuta[coordenadasRuta.length - 1], {
+          icon: L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+          })
+        }).addTo(mapa)
+          .bindPopup("<b>Fin</b><br>{{ ruta.ubicacion_fin|default:'Punto de llegada'|escapejs }}");
+
+        if (coordenadasRuta.length > 2) {
+          coordenadasRuta.forEach((coord, index) => {
+            if (index !== 0 && index !== coordenadasRuta.length - 1) {
+              L.circleMarker(coord, {
+                radius: 5,
+                fillColor: '#3388ff',
+                color: '#fff',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+              }).addTo(mapa).bindPopup(`Punto ${index + 1}`);
+            }
+          });
+        }
+
+      } else {
+        const mapa = L.map('map').setView([2.4448, -76.6147], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        }).addTo(mapa);
+        
+        const mapDiv = document.getElementById('map');
+        const mensaje = document.createElement('div');
+        mensaje.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:20px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.2);z-index:1000;text-align:center;';
+        mensaje.innerHTML = '<i class="fas fa-map-marked-alt" style="font-size:48px;color:#ccc;"></i><br><br><strong>No hay coordenadas disponibles</strong><br>Esta ruta no tiene un recorrido trazado.';
+        mapDiv.style.position = 'relative';
+        mapDiv.appendChild(mensaje);
+      }
+    });
+
+    function showLoginAlert() {
+      const alertDiv = document.createElement('div');
+      alertDiv.innerHTML = `
+        <div class="alert alert-warning alert-dismissible fade show" role="alert" style="position:fixed;top:20px;right:20px;z-index:9999;max-width:400px;">
+          <strong><i class="fas fa-exclamation-triangle"></i> Inicia sesión</strong><br>
+          Debes iniciar sesión para comenzar una ruta.
+          <br><br>
+          <a href="{% url 'login' %}" class="btn btn-sm btn-success">Iniciar Sesión</a>
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      `;
+      document.body.appendChild(alertDiv);
+      
+      setTimeout(() => {
+        alertDiv.remove();
+      }, 5000);
+    }
+  </script>
+{% endblock %}

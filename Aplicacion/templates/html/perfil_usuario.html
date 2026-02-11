@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Perfil de Usuario | WalkUp</title>
+    <link rel="stylesheet" href="{% static 'css/perfil.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+      <link rel="stylesheet" href="{% static 'css/footer.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+{% include 'html/partials/navbar.html' %}
+<body>
+    
+    <div class="perfil-container">
+        <div class="perfil-card">
+            <div class="perfil-header">
+                <div class="foto-perfil">
+    <img 
+        src="{% if usuario.profile.foto %}{{ usuario.profile.foto.url }}{% else %}{% static 'images/home_imgs/usuario.png' %}{% endif %}" 
+        alt="Foto de perfil">
+</div>
+                <div class="datos-usuario">
+                    <h1><i class="fas fa-user-circle"></i> {{ usuario.username }}</h1>
+                    <p><i class="fas fa-route"></i> <strong>Total de kilómetros recorridos:</strong> {{ total_km }} km</p>
+                    <p><i class="fas fa-clock"></i> <strong>Total de horas de caminata:</strong> {{ total_horas }} h</p>
+                </div>
+            </div>
+
+            <div class="seccion">
+                <h2><i class="fas fa-shoe-prints"></i> Rutas Recorridas</h2>
+                <ul class="lista-rutas">
+                    {% for ruta in rutas_recorridas %}
+                        <li>
+                            <i class="fas fa-map-marked-alt"></i>
+                            <strong>{{ ruta.ruta.nombre_ruta }}</strong> – {{ ruta.ruta.longitud }} km – {{ ruta.ruta.duracion_estimada }}
+                            <span class="fecha">({{ ruta.fecha|date:"d/m/Y" }})</span>
+                        </li>
+                    {% empty %}
+                        <li class="vacio">No has recorrido rutas aún.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="seccion">
+                <h2><i class="fas fa-heart"></i> Mis Rutas Favoritas</h2>
+                {% if rutas_favoritas %}
+                    <ul class="lista-favoritas">
+                        {% for ruta in rutas_favoritas %}
+                            <li class="favorita-item">
+                                <i class="fas fa-mountain"></i> 
+                                <strong>{{ ruta.nombre_ruta }}</strong> – {{ ruta.ubicacion }}
+                                <a href="{% url 'quitar_favorita' ruta.id %}" class="btn-quitar">
+                                    <i class="fas fa-times-circle"></i> Quitar
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="vacio">No has marcado rutas como favoritas todavía.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+{% include 'html/partials/footer.html' %}
+</html>

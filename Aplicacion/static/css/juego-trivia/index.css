@@ -1,0 +1,484 @@
+/* ========================================
+   IMPORTACIONES Y FUENTES
+   ======================================== */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@100;200;300;400;500;600;700;800&display=swap');
+
+/* ========================================
+   RESET Y CONFIGURACIÓN BASE
+   ======================================== */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+html, 
+body {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    font-family: 'Roboto Condensed', sans-serif;
+    overflow-x: hidden;
+}
+
+/* ========================================
+   LAYOUT PRINCIPAL
+   ======================================== */
+.game-wrapper {
+    min-height: 100vh;
+    width: 100%;
+    background-image: url("/static/images/fotos/ilustracionsenderismo.webp");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 1rem 1rem 1rem;
+}
+
+.container {
+    width: 100%;
+    max-width: 500px;
+    background: linear-gradient(180deg, rgba(45, 94, 82, 0.95), rgba(141, 110, 99, 0.95));
+    padding: 20px;
+    border-radius: 25px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+    position: relative;
+    z-index: 1;
+    margin-top: 20px;
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+header {
+    background-color: #2D5E52;
+    color: #fff;
+    padding: 15px 20px;
+    border-radius: 20px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+header h1 {
+    text-align: center;
+    font-size: 1.5rem;
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.header-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+/* ========================================
+   COMPONENTES DE PUNTUACIÓN Y JUGADOR
+   ======================================== */
+.puntaje, 
+.jugador {
+    display: flex;
+    align-items: center;
+    background-color: rgba(27, 75, 66, 0.5);
+    border-radius: 50px;
+    padding: 5px;
+    gap: 5px;
+}
+
+.puntaje img, 
+.jugador img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #ffeb3b;
+    background-color: #fff;
+    padding: 5px;
+}
+
+.puntaje .puntos {
+    padding: 5px 15px 5px 10px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.jugador .nombre {
+    padding: 5px 10px 5px 15px;
+    font-size: 16px;
+    font-weight: 600;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ========================================
+   BOTONES
+   ======================================== */
+.btn {
+    background-color: #2D5E52;
+    color: #fff;
+    border: 0;
+    padding: 12px 30px;
+    font-weight: bold;
+    border-radius: 50px;
+    margin-top: 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+}
+
+.btn:hover {
+    background-color: #1b4b42;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.salir {
+    background-color: rgba(225, 235, 225, 0.95);
+    color: #2D5E52;
+    padding: 10px 20px;
+    border: 2px solid #2D5E52;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    text-decoration: none;
+    z-index: 2;
+    transition: all 0.3s ease;
+}
+
+.salir:hover {
+    background-color: #2D5E52;
+    color: #fff;
+    transform: scale(1.05);
+}
+
+.salir a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* ========================================
+   PANTALLA DE INICIO
+   ======================================== */
+.inicio {
+    text-align: center;
+    padding-top: 40px;
+    color: #fff;
+    font-size: 20px;
+}
+
+.inicio h2 {
+    font-size: 1.8rem;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.inicio p {
+    font-size: 1.1rem;
+    margin-bottom: 30px;
+    line-height: 1.5;
+}
+
+.inicio input {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    margin: 30px auto 10px auto;
+    font-size: 16px;
+    padding: 12px 20px;
+    border-radius: 50px;
+    border: 2px solid #2D5E52;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+.inicio input:focus {
+    border-color: #ffeb3b;
+}
+
+/* ========================================
+   CATEGORÍAS
+   ======================================== */
+.categorias {
+    margin-top: 60px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 40px 20px;
+    justify-content: center;
+    padding: 10px;
+}
+
+.categoria {
+    background-color: #2D5E52;
+    height: 90px;
+    border-radius: 20px;
+    color: #fff;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    padding: 15px;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.categoria .foto-categoria {
+    width: 70px;
+    height: 70px;
+    object-fit: cover;
+    position: absolute;
+    left: 50%;
+    top: -35px;
+    transform: translateX(-50%);
+    transition: all 0.3s ease;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    background-color: #fff;
+}
+
+.categoria:hover {
+    box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.5);
+    transform: translateY(-5px);
+    background-color: #1b4b42;
+}
+
+.categoria:hover .foto-categoria {
+    transform: translateX(-50%) scale(1.15);
+}
+
+.desabilitada {
+    filter: grayscale(0.9) opacity(0.5);
+    cursor: not-allowed;
+}
+
+/* ========================================
+   PANTALLA DE JUEGO
+   ======================================== */
+.juego {
+    color: #fff;
+    margin-top: 30px;
+    text-align: center;
+}
+
+.juego .pregunta {
+    margin: 10px 0 30px 0;
+    font-size: 1.3rem;
+    line-height: 1.5;
+    font-weight: 500;
+}
+
+.juego .opcion {
+    display: block;
+    width: 90%;
+    margin: 0 auto 15px auto;
+    border: 2px solid #2D5E52;
+    background-color: #fff;
+    color: #2D5E52;
+    font-size: 18px;
+    padding: 15px;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+}
+
+.juego .opcion:hover {
+    background-color: #e8f5e9;
+    transform: scale(1.02);
+}
+
+/* Estados de las opciones */
+.correcta {
+    background-color: #66bb6a !important;
+    color: #fff !important;
+    border-color: #66bb6a !important;
+}
+
+.incorrecta {
+    background-color: #d32f2f !important;
+    color: #fff !important;
+    border-color: #d32f2f !important;
+}
+
+.no-events {
+    pointer-events: none;
+}
+
+/* ========================================
+   PANTALLA FINAL
+   ======================================== */
+.final {
+    margin-top: 30px;
+    text-align: center;
+    color: #fff;
+}
+
+.final h2 {
+    font-size: 2rem;
+    margin-bottom: 20px;
+}
+
+.final .medalla {
+    position: relative;
+    width: 120px;
+    margin: 30px auto;
+}
+
+.final .medalla .nombre {
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.final img {
+    display: block;
+    width: 120px;
+    margin: auto;
+}
+
+.final .puntaje-final {
+    font-size: 60px;
+    color: #ffeb3b;
+    margin: 20px 0;
+    display: inline-block;
+    font-weight: bold;
+    text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* ========================================
+   ANIMACIONES
+   ======================================== */
+.efecto {
+    animation: 1s zoom;
+}
+
+@keyframes zoom {
+    0% { 
+        transform: scale(1); 
+    }
+    40%, 60% { 
+        transform: scale(1.2); 
+    }
+    100% { 
+        transform: scale(1); 
+    }
+}
+
+/* ========================================
+   MEDIA QUERIES - TABLETS
+   ======================================== */
+@media (max-width: 768px) {
+    .game-wrapper {
+        padding: 70px 1rem 1rem 1rem;
+    }
+
+    .container {
+        padding: 15px;
+        margin-top: 10px;
+    }
+
+    header h1 {
+        font-size: 1.3rem;
+    }
+
+    .categoria {
+        height: 80px;
+    }
+
+    .categoria .foto-categoria {
+        width: 60px;
+        height: 60px;
+    }
+
+    .btn, 
+    .salir {
+        font-size: 14px;
+        padding: 8px 16px;
+    }
+
+    .inicio input {
+        font-size: 14px;
+    }
+
+    .juego .pregunta {
+        font-size: 1.1rem;
+    }
+
+    .juego .opcion {
+        font-size: 16px;
+    }
+}
+
+/* ========================================
+   MEDIA QUERIES - MÓVILES
+   ======================================== */
+@media (max-width: 480px) {
+    .game-wrapper {
+        padding: 60px 0.5rem 1rem 0.5rem;
+    }
+
+    .container {
+        margin-top: 5px;
+    }
+
+    header {
+        padding: 12px 15px;
+    }
+
+    header h1 {
+        font-size: 1.1rem;
+    }
+
+    .header-info {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .puntaje, 
+    .jugador {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .salir {
+        top: 10px;
+        left: 10px;
+        font-size: 12px;
+        padding: 8px 15px;
+    }
+
+    .categorias {
+        gap: 35px 15px;
+        margin-top: 50px;
+    }
+
+    .final .puntaje-final {
+        font-size: 40px;
+    }
+}

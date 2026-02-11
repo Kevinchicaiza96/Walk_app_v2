@@ -1,0 +1,115 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/login/login.css' %}"/>
+    <title>Iniciar Sesión</title>
+</head>
+<body>
+    
+    {# Bloque para mostrar mensajes de Django #}
+    {% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+        <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    
+    <!-- Modal de Términos y Condiciones -->
+    <div class="modal-overlay" id="modalTerminos">
+        <div class="modal-content">
+            <h2>Términos y Condiciones</h2>
+            <p>
+                Walk App es una plataforma diseñada para consultar, crear y registrar rutas de senderismo, 
+                permitiendo a los usuarios explorar caminos locales, visualizar detalles de trayectos y 
+                administrar un perfil personal. Al utilizar la aplicación, el usuario acepta que la información 
+                mostrada puede verse afectada por factores externos como clima, señal GPS o cambios en el terreno, 
+                por lo que Walk App no garantiza precisión absoluta. Asimismo, el usuario reconoce que las 
+                actividades al aire libre conllevan riesgos inherentes, los cuales asume bajo su propia 
+                responsabilidad. La aplicación se ofrece "tal cual", sin promesas de disponibilidad continua. 
+                Walk App no será responsable por accidentes, pérdidas o daños generados durante el uso del servicio.
+            </p>
+            <p>
+                El usuario se compromete a usar la plataforma de manera legal, adecuada y respetuosa, 
+                absteniéndose de manipular el sistema, crear contenido ofensivo o infringir derechos de terceros. 
+                Es responsable de la veracidad de los datos que proporciona, así como de mantener la 
+                confidencialidad de su contraseña y la seguridad de su cuenta. Toda actividad realizada desde 
+                su perfil será considerada bajo su responsabilidad, y Walk App no asumirá consecuencias derivadas 
+                de accesos no autorizados causados por negligencia del usuario. Al subir rutas, descripciones u 
+                otros datos, el usuario garantiza que el contenido es propio o cuenta con los permisos necesarios. 
+                Walk App puede mostrar dicho contenido dentro de la plataforma sin reclamar propiedad sobre él.
+            </p>
+            <p>
+                La aplicación puede recopilar información básica de registro y datos de uso necesarios para su 
+                funcionamiento, los cuales serán gestionados conforme a la normativa vigente en Colombia. El 
+                usuario puede solicitar la eliminación de su cuenta en cualquier momento, mientras que Walk App 
+                se reserva el derecho de suspender perfiles que incumplan los términos establecidos. Estos 
+                Términos y Condiciones pueden actualizarse cuando sea necesario, y el uso continuo de la 
+                aplicación después de los cambios implica aceptación automática. Walk App mantiene la propiedad 
+                intelectual sobre su nombre, logotipo, diseño y funcionalidades. El servicio se rige por las 
+                leyes colombianas y cualquier disputa será tratada bajo esta jurisdicción.
+            </p>
+            <div class="modal-buttons">
+                <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+                <button type="button" class="btn-aceptar" onclick="aceptarTerminos()">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" id="loginForm">
+        <img src="{% static 'images/imagenes/logo.jpg' %}" alt="Logo">
+        <h1>Iniciar Sesión</h1>
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="username">Usuario:</label>
+            <input type="text" id="username" name="username" required placeholder="Ingresa tu usuario">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Contraseña:</label>
+            <input type="password" id="password" name="password" required placeholder="Ingresa tu contraseña">
+        </div>
+        
+        <button type="button" onclick="mostrarTerminos()" class="btn-login">Iniciar Sesión</button>
+        <p>¿No tienes cuenta? <a href="{% url 'registro' %}">Regístrate aquí</a></p>
+        <p><a href="{% url 'password_reset' %}">¿Olvidaste tu contraseña?</a></p>
+        <p><a href="{% url 'home' %}">Volver al Home</a></p>
+    </form>
+
+    <script>
+        function mostrarTerminos() {
+            // Validar campos antes de mostrar el modal
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            
+            if (!username || !password) {
+                alert('Por favor completa todos los campos');
+                return;
+            }
+            
+            document.getElementById('modalTerminos').classList.add('active');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalTerminos').classList.remove('active');
+        }
+
+        function aceptarTerminos() {
+            // Enviar el formulario
+            document.getElementById('loginForm').submit();
+        }
+
+        // Cerrar modal si se hace clic fuera del contenido
+        document.getElementById('modalTerminos').addEventListener('click', function(e) {
+            if (e.target === this) {
+                cerrarModal();
+            }
+        });
+    </script>
+
+</body>
+</html>
