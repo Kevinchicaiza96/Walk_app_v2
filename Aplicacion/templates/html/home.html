@@ -2,24 +2,785 @@
 {% load static %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+<style>
+    :root {
+        --primary-green: #2d5f4c;
+        --secondary-orange: #ff6b35;
+        --accent-yellow: #f7931e;
+        --dark: #1a1a1a;
+        --light: #faf8f4;
+        --gray: #666;
+    }
+
+    /* ========== GLOBAL RESETS ========== */
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: var(--dark);
+        overflow-x: hidden;
+    }
+
+    /* ========== HERO SECTION MEJORADO ========== */
+    .hero-section {
+        background: linear-gradient(135deg, var(--primary-green) 0%, #1a3a2e 100%);
+        min-height: 650px;
+        position: relative;
+        overflow: hidden;
+        padding: 5rem 0 4rem;
+        color: white;
+    }
+
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><path d="M30 0l30 30-30 30L0 30z" fill="%23ffffff" fill-opacity="0.05"/></svg>');
+        animation: bgMove 20s linear infinite;
+    }
+
+    @keyframes bgMove {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(60px); }
+    }
+
+    .hero-section h1 {
+        font-size: clamp(2.5rem, 6vw, 4rem);
+        font-weight: 900;
+        margin-bottom: 1rem;
+        line-height: 1.2;
+        position: relative;
+        z-index: 2;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .hero-section .lead {
+        font-size: clamp(1.1rem, 2vw, 1.4rem);
+        opacity: 0.95;
+        margin-bottom: 2.5rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Barra de búsqueda mejorada */
+    .hero-search-box {
+        background: white;
+        border-radius: 50px;
+        padding: 0.5rem;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        max-width: 700px;
+        margin: 2rem auto;
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero-search-box input {
+        border: none;
+        outline: none;
+        padding: 1rem 1.5rem;
+        flex: 1;
+        font-size: 1rem;
+        background: transparent;
+        color: var(--dark);
+    }
+
+    .hero-search-box input::placeholder {
+        color: var(--gray);
+    }
+
+    .hero-search-btn {
+        background: linear-gradient(135deg, var(--secondary-orange) 0%, var(--accent-yellow) 100%);
+        border: none;
+        color: white;
+        padding: 1rem 2rem;
+        border-radius: 40px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+    }
+
+    .hero-search-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 20px rgba(255, 107, 53, 0.4);
+    }
+
+    /* Stats en el hero */
+    .hero-stats {
+        display: flex;
+        justify-content: center;
+        gap: 4rem;
+        margin-top: 3rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero-stat-item {
+        text-align: center;
+    }
+
+    .hero-stat-number {
+        font-size: 3rem;
+        font-weight: 900;
+        color: var(--accent-yellow);
+        display: block;
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+
+    .hero-stat-label {
+        font-size: 1rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .btn-primary-cta {
+        background: linear-gradient(135deg, var(--secondary-orange) 0%, var(--accent-yellow) 100%);
+        border: none;
+        color: white;
+        padding: 1rem 2.5rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 25px rgba(255, 107, 53, 0.3);
+        position: relative;
+        z-index: 2;
+    }
+
+    .btn-primary-cta:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 35px rgba(255, 107, 53, 0.4);
+        color: white;
+    }
+
+    /* ========== ABOUT US MEJORADO ========== */
+    .about-us-section {
+        padding: 5rem 0;
+    }
+
+    .about-us-section h2 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--primary-green);
+        margin-bottom: 1.5rem;
+        line-height: 1.3;
+    }
+
+    .about-us-section p {
+        font-size: 1.1rem;
+        line-height: 1.8;
+        color: var(--gray);
+        margin-bottom: 1.5rem;
+    }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+    }
+
+    .feature-item {
+        text-align: center;
+        padding: 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+    }
+
+    .feature-item:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    }
+
+    .feature-item i {
+        color: var(--secondary-orange);
+        margin-bottom: 1rem;
+    }
+
+    .feature-item h4 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--primary-green);
+        margin-bottom: 0.8rem;
+    }
+
+    .feature-item p {
+        font-size: 0.95rem;
+        color: var(--gray);
+        margin: 0;
+    }
+
+    /* ========== PORTFOLIO/RUTAS MEJORADO ========== */
+    .portfolio {
+        padding: 5rem 0;
+        background: #f8f9fa;
+    }
+
+    .section-title h3 {
+        font-size: 2.8rem;
+        font-weight: 900;
+        color: var(--dark);
+        margin-bottom: 1rem;
+        position: relative;
+        display: inline-block;
+    }
+
+    .section-title h3::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 0;
+        width: 60px;
+        height: 4px;
+        background: linear-gradient(135deg, var(--secondary-orange) 0%, var(--accent-yellow) 100%);
+        border-radius: 2px;
+    }
+
+    .section-title p {
+        font-size: 1.2rem;
+        color: var(--gray);
+        font-style: italic;
+        margin-bottom: 2rem;
+    }
+
+    .section-title-line {
+        display: none; /* Ya usamos ::after */
+    }
+
+    /* Filtros mejorados */
+    .filters-form {
+        background: white;
+        padding: 2rem;
+        border-radius: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        margin-bottom: 3rem;
+    }
+
+    .filters-form select,
+    .filters-form input {
+        padding: 0.9rem 1.2rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 15px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .filters-form select:focus,
+    .filters-form input:focus {
+        outline: none;
+        border-color: var(--secondary-orange);
+        box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+    }
+
+    .filters-form .btn-success {
+        background: linear-gradient(135deg, var(--primary-green) 0%, #1a3a2e 100%);
+        border: none;
+        padding: 0.9rem 2.5rem;
+        border-radius: 15px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .filters-form .btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(45, 95, 76, 0.3);
+    }
+
+    .filters-form .btn-secondary {
+        background: white;
+        color: var(--dark);
+        border: 2px solid #e0e0e0;
+        padding: 0.9rem 2rem;
+        border-radius: 15px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .filters-form .btn-secondary:hover {
+        background: #f8f9fa;
+        border-color: var(--gray);
+    }
+
+    /* Gallery Grid MEJORADO - Cards más profesionales */
+    .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 2rem;
+    }
+
+    .gallery-item {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        cursor: pointer;
+        position: relative;
+    }
+
+    .gallery-item:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    }
+
+    .gallery-item img {
+        width: 100%;
+        height: 250px;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .gallery-item:hover img {
+        transform: scale(1.1);
+    }
+
+    /* Eliminar el image-title que está fuera del overlay */
+    .image-title {
+        display: none;
+    }
+
+    /* Overlay mejorado - SIEMPRE visible parcialmente */
+    .overlay-img {
+        padding: 1.5rem;
+        background: white;
+        position: relative;
+        /* Ya no es absolute, es parte del flujo normal */
+    }
+
+    .overlay-img h4 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary-green);
+        margin-bottom: 0.5rem;
+    }
+
+    .overlay-img h6 {
+        color: var(--gray);
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+    }
+
+    .overlay-img h5,
+    .overlay-img p {
+        font-size: 0.9rem;
+        color: var(--gray);
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .overlay-img h5::before {
+        content: '📏';
+    }
+
+    .overlay-img p::before {
+        content: '⛰️';
+    }
+
+    .overlay-buttons {
+        display: flex;
+        gap: 0.8rem;
+        margin-top: 1rem;
+    }
+
+    .btn-map,
+    .btn-save {
+        flex: 1;
+        padding: 0.8rem 1.2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-map {
+        background: linear-gradient(135deg, var(--primary-green) 0%, #1a3a2e 100%);
+        color: white;
+    }
+
+    .btn-map:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(45, 95, 76, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+
+    .btn-save {
+        background: white;
+        color: var(--secondary-orange);
+        border: 2px solid var(--secondary-orange);
+    }
+
+    .btn-save:hover {
+        background: var(--secondary-orange);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-save.saved {
+        background: var(--secondary-orange);
+        color: white;
+        border-color: var(--secondary-orange);
+    }
+
+    /* ========== TESTIMONIALS MEJORADO ========== */
+    .testimonials-section {
+        padding: 5rem 0;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .testimonial-card {
+        background: white;
+        padding: 2.5rem;
+        border-radius: 20px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        height: 100%;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .testimonial-card::before {
+        content: '"';
+        position: absolute;
+        top: 1rem;
+        left: 1.5rem;
+        font-size: 5rem;
+        color: var(--secondary-orange);
+        opacity: 0.2;
+        font-family: Georgia, serif;
+        line-height: 1;
+    }
+
+    .testimonial-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+    }
+
+    .testimonial-card p {
+        font-size: 1.1rem;
+        line-height: 1.7;
+        color: var(--gray);
+        margin-bottom: 2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .author-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding-top: 1.5rem;
+        border-top: 2px solid #f0f0f0;
+    }
+
+    .author-info img {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border: 3px solid var(--secondary-orange);
+    }
+
+    .author-info h5 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--primary-green);
+        margin: 0;
+    }
+
+    .author-info span {
+        font-size: 0.9rem;
+        color: var(--gray);
+    }
+
+    /* ========== CAROUSEL MEJORADO ========== */
+    .conocenos-web {
+        padding: 5rem 0;
+        background: var(--primary-green);
+        color: white;
+    }
+
+    .conocenos-web h2 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 3rem;
+        color: white;
+    }
+
+    .carousel-text {
+        font-size: 1.8rem !important;
+        font-weight: 600;
+        line-height: 1.6;
+        padding: 2rem;
+        min-height: 150px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .carousel-indicators button {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: rgba(255,255,255,0.5);
+        border: none;
+    }
+
+    .carousel-indicators button.active {
+        background-color: var(--accent-yellow);
+    }
+
+    /* ========== CTA SECTION MEJORADO ========== */
+    .cta-section5 {
+        background: linear-gradient(135deg, var(--primary-green) 0%, #1a3a2e 100%);
+        padding: 5rem 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cta-section5::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><path d="M30 0l30 30-30 30L0 30z" fill="%23ffffff" fill-opacity="0.05"/></svg>');
+    }
+
+    .cta-section5 h2 {
+        font-size: 3rem;
+        font-weight: 900;
+        margin-bottom: 1rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .cta-section5 .lead {
+        font-size: 1.3rem;
+        opacity: 0.95;
+        position: relative;
+        z-index: 2;
+    }
+
+    .cta-buttons {
+        position: relative;
+        z-index: 2;
+    }
+
+    .btn-success-lg {
+        background: linear-gradient(135deg, var(--secondary-orange) 0%, var(--accent-yellow) 100%);
+        border: none;
+        color: white;
+        padding: 1.2rem 2.5rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 25px rgba(255, 107, 53, 0.3);
+    }
+
+    .btn-success-lg:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 35px rgba(255, 107, 53, 0.4);
+        color: white;
+    }
+
+    .btn-outline-light-lg {
+        background: transparent;
+        border: 3px solid white;
+        color: white;
+        padding: 1.2rem 2.5rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-light-lg:hover {
+        background: white;
+        color: var(--primary-green);
+        transform: translateY(-3px);
+    }
+
+    /* ========== BOTÓN VER MÁS ========== */
+    .btn-secondary-load-more {
+        background: linear-gradient(135deg, var(--primary-green) 0%, #1a3a2e 100%);
+        border: none;
+        color: white;
+        padding: 1rem 2.5rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 20px rgba(45, 95, 76, 0.3);
+    }
+
+    .btn-secondary-load-more:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(45, 95, 76, 0.4);
+        color: white;
+    }
+
+    /* ========== ANIMATIONS ========== */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-on-scroll {
+        opacity: 0;
+        transition: all 0.6s ease;
+    }
+
+    .animate-on-scroll.animated {
+        opacity: 1;
+        animation: fadeInUp 0.8s ease forwards;
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 768px) {
+        .hero-stats {
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .hero-search-box {
+            flex-direction: column;
+            border-radius: 20px;
+        }
+
+        .hero-search-btn {
+            width: 100%;
+        }
+
+        .features-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .gallery-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .section-title h3 {
+            font-size: 2rem;
+        }
+
+        .cta-section5 h2 {
+            font-size: 2rem;
+        }
+
+        .btn-success-lg,
+        .btn-outline-light-lg {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .carousel-text {
+            font-size: 1.3rem !important;
+        }
+    }
+
+    /* ========== NOTIFICACIÓN TOAST ========== */
+    .notification-toast {
+        animation: slideInRight 0.3s ease;
+    }
+
+    @keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
 
-<!-- ========== HERO SECTION ========== -->
+<!-- ========== HERO SECTION MEJORADO ========== -->
 <section class="hero-section">
     <div class="container text-center">
         <h1>Descubre tu Próxima Aventura con Walk App</h1>
-        <p class="lead">Cada Paso Cuenta</p>
-        <a href="{% url 'registro' %}" class="btn btn-primary-cta">¡Únete Ahora!</a>
+        <p class="lead">Cada Paso Cuenta en los Senderos de Popayán</p>
+        
+        <!-- Barra de búsqueda integrada -->
+        <form method="get" action="{% url 'rutas' %}" class="hero-search-box">
+            <input 
+                type="text" 
+                name="buscar" 
+                placeholder="Buscar rutas por nombre, ubicación..." 
+                value="{{ request.GET.buscar }}"
+            >
+            <button type="submit" class="hero-search-btn">
+                <i class="fas fa-search"></i> Buscar
+            </button>
+        </form>
+
+        <!-- Estadísticas -->
+        <div class="hero-stats">
+            <div class="hero-stat-item">
+                <span class="hero-stat-number">{{ total_rutas|default:"47" }}</span>
+                <span class="hero-stat-label">Rutas Activas</span>
+            </div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-number">{{ total_usuarios|default:"1250" }}</span>
+                <span class="hero-stat-label">Senderistas</span>
+            </div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-number">{{ total_km|default:"3400" }}</span>
+                <span class="hero-stat-label">Km Recorridos</span>
+            </div>
+        </div>
+
+        <a href="{% url 'registro' %}" class="btn-primary-cta mt-4">
+            <i class="fas fa-user-plus"></i> ¡Únete Ahora!
+        </a>
     </div>
 </section>
 
 <!-- ========== ABOUT US SECTION ========== -->
 <section class="about-us-section section-padding">
     <div class="container">
-        <div class="row">
+        <div class="row align-items-center">
             <!-- Texto Principal -->
             <div class="col-md-6 animate-on-scroll animate-from-left">
                 <h2>¿Quiénes Somos? Tu Compañero de Senderismo en Popayán</h2>
@@ -47,7 +808,7 @@
                     <div class="feature-item">
                         <i class="fas fa-users fa-3x"></i>
                         <h4>Comunidad Activa</h4>
-                        <p>Conecta con caminantes, comparte experiencias y únete a grupos.</p>
+                        <p>Conecta con caminantes, comparte experiencias.</p>
                     </div>
                     <div class="feature-item">
                         <i class="fas fa-award fa-3x"></i>
@@ -57,7 +818,7 @@
                     <div class="feature-item">
                         <i class="fas fa-hiking fa-3x"></i>
                         <h4>Guías Locales</h4>
-                        <p>Accede a recomendaciones de expertos y descubre lugares ocultos de Popayán.</p>
+                        <p>Recomendaciones de expertos y lugares ocultos.</p>
                     </div>
                 </div>
             </div>
@@ -65,7 +826,7 @@
     </div>
 </section>
 
-<!-- ========== PORTFOLIO SECTION ========== -->
+<!-- ========== PORTFOLIO SECTION MEJORADO ========== -->
 <section class="portfolio section-padding" data-scroll-index="3">
     <div class="container">
         <!-- Título de Sección -->
@@ -77,7 +838,7 @@
 
         <!-- Filtros -->
         <form method="get" action="" class="filters-form animate-on-scroll animate-from-bottom">
-            <div class="row">
+            <div class="row g-3">
                 <div class="col-md-4">
                     <select class="form-select" name="dificultad" aria-label="Filtrar por Dificultad">
                         <option value="">Todas las dificultades</option>
@@ -99,12 +860,16 @@
                 </div>
             </div>
             <div class="text-center mt-3">
-                <button type="submit" class="btn btn-success">Filtrar</button>
-                <a href="{% url 'home' %}" class="btn btn-secondary ms-2">Limpiar Filtros</a>
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-filter"></i> Filtrar
+                </button>
+                <a href="{% url 'home' %}" class="btn btn-secondary ms-2">
+                    <i class="fas fa-times"></i> Limpiar Filtros
+                </a>
             </div>
         </form>
 
-        <!-- Galería de Rutas -->
+        <!-- Galería de Rutas MEJORADA -->
         <div class="gallery-grid mt-5">
             {% for ruta in rutas %}
             <div class="gallery-item animate-on-scroll animate-from-bottom">
@@ -114,39 +879,45 @@
                     <img src="{% static 'images/default.jpg' %}" alt="Ruta sin imagen">
                 {% endif %}
                 
-                <div class="image-title">{{ ruta.nombre_ruta }}</div>
-                
+                <!-- Overlay ahora visible -->
                 <div class="overlay-img">
                     <h4>{{ ruta.nombre_ruta }}</h4>
-                    <h6>{{ ruta.descripcion|truncatechars:60 }}</h6>
-                    <h5>Distancia: {{ ruta.distancia }} km</h5>
-                    <p>Dificultad: {{ ruta.dificultad|capfirst }}</p>
+                    <h6>{{ ruta.descripcion|truncatechars:80 }}</h6>
+                    <h5>{{ ruta.distancia }} km</h5>
+                    <p>{{ ruta.dificultad|capfirst }}</p>
                     <div class="overlay-buttons">
-                        <a href="{% url 'detalle_ruta' ruta.id %}" class="btn btn-map">
+                        <a href="{% url 'detalle_ruta' ruta.id %}" class="btn-map">
                             <i class="fas fa-map-marked-alt"></i> Ver ruta
                         </a>
-                        <button class="btn btn-save" onclick="guardarRuta(event, {{ ruta.id }})">
-                            <i class="fas fa-heart"></i> Guardar ruta
+                        <button class="btn-save {% if ruta.id in rutas_guardadas %}saved{% endif %}" 
+                                onclick="guardarRuta(event, {{ ruta.id }})">
+                            <i class="{% if ruta.id in rutas_guardadas %}fas{% else %}far{% endif %} fa-heart"></i> 
+                            {% if ruta.id in rutas_guardadas %}Guardada{% else %}Guardar{% endif %}
                         </button>
                     </div>
                 </div>
             </div>
             {% empty %}
             <div class="col-12 text-center py-5">
-                <p class="text-muted">No se encontraron rutas con los filtros seleccionados.</p>
+                <p class="text-muted fs-5">No se encontraron rutas con los filtros seleccionados.</p>
+                <a href="{% url 'home' %}" class="btn btn-secondary mt-3">Ver todas las rutas</a>
             </div>
             {% endfor %}
         </div>
 
         <!-- Botón Ver Más -->
+        {% if rutas %}
         <div class="text-center mt-5">
-            <a href="{% url 'rutas' %}" class="btn btn-secondary-load-more">Ver Todas las Rutas</a>
+            <a href="{% url 'rutas' %}" class="btn-secondary-load-more">
+                Ver Todas las Rutas <i class="fas fa-arrow-right ms-2"></i>
+            </a>
         </div>
+        {% endif %}
     </div>
 </section>
 
 <!-- ========== TESTIMONIALS SECTION ========== -->
-<section class="testimonials-section section-padding bg-light">
+<section class="testimonials-section section-padding">
     <div class="container">
         <!-- Título -->
         <div class="section-title text-center animate-on-scroll animate-from-bottom">
@@ -156,14 +927,16 @@
         </div>
 
         <!-- Testimonios -->
-        <div class="row">
+        <div class="row g-4">
             <div class="col-md-4 animate-on-scroll animate-from-left">
                 <div class="testimonial-card">
                     <p>"Walk App ha transformado mis caminatas. Encuentro rutas increíbles y la comunidad es fantástica."</p>
                     <div class="author-info">
-                        <img src="{% static 'images/home_imgs/testimonio-1.png' %}" alt="Juan Pérez - Explorador Activo" class="img-fluid rounded-circle">
-                        <h5>Juan Pérez</h5>
-                        <span>Explorador Activo</span>
+                        <img src="{% static 'images/home_imgs/testimonio-1.png' %}" alt="Juan Pérez" class="rounded-circle">
+                        <div>
+                            <h5>Juan Pérez</h5>
+                            <span>Explorador Activo</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -172,9 +945,11 @@
                 <div class="testimonial-card">
                     <p>"Me encanta la función de dificultad y distancia. Siempre encuentro la ruta perfecta para mi nivel."</p>
                     <div class="author-info">
-                        <img src="{% static 'images/home_imgs/testimonio-2.png' %}" alt="María González - Amante de la Naturaleza" class="img-fluid rounded-circle">
-                        <h5>María González</h5>
-                        <span>Amante de la Naturaleza</span>
+                        <img src="{% static 'images/home_imgs/testimonio-2.png' %}" alt="María González" class="rounded-circle">
+                        <div>
+                            <h5>María González</h5>
+                            <span>Amante de la Naturaleza</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -183,9 +958,11 @@
                 <div class="testimonial-card">
                     <p>"La app es súper intuitiva. Ahora planificar mis salidas es mucho más fácil y divertido."</p>
                     <div class="author-info">
-                        <img src="{% static 'images/home_imgs/testimonio-3.png' %}" alt="Carlos Rodríguez - Caminante Urbano" class="img-fluid rounded-circle">
-                        <h5>Carlos Rodríguez</h5>
-                        <span>Caminante Urbano</span>
+                        <img src="{% static 'images/home_imgs/testimonio-3.png' %}" alt="Carlos Rodríguez" class="rounded-circle">
+                        <div>
+                            <h5>Carlos Rodríguez</h5>
+                            <span>Caminante Urbano</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -196,43 +973,39 @@
 <!-- ========== CAROUSEL SECTION ========== -->
 <section class="conocenos-web section-padding" aria-labelledby="conocenos-title">
     <div class="container">
-        <h2 id="conocenos-title" class="text-center mb-4">Explora, Comparte y Conecta</h2>
+        <h2 id="conocenos-title" class="text-center">Explora, Comparte y Conecta</h2>
 
-        <div id="conocenosCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000" role="region" aria-label="Mensajes destacados de la plataforma">
-            
-            <!-- Indicadores -->
+        <div id="conocenosCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000">
             <div class="carousel-indicators">
-                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Mensaje 1"></button>
-                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="1" aria-label="Mensaje 2"></button>
-                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="2" aria-label="Mensaje 3"></button>
-                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="3" aria-label="Mensaje 4"></button>
-                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="4" aria-label="Mensaje 5"></button>
-                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="5" aria-label="Mensaje 6"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="0" class="active" aria-current="true"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="1"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="2"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="3"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="4"></button>
+                <button type="button" data-bs-target="#conocenosCarousel" data-bs-slide-to="5"></button>
             </div>
 
-            <!-- Contenido del Carrusel -->
             <div class="carousel-inner text-center">
                 <div class="carousel-item active">
-                    <p class="carousel-text fs-4">Descarga mapas y rutas para navegación offline.</p>
+                    <p class="carousel-text">Descarga mapas y rutas para navegación offline.</p>
                 </div>
                 <div class="carousel-item">
-                    <p class="carousel-text fs-4">Planifica tu aventura con mapas, rutas y recomendaciones.</p>
+                    <p class="carousel-text">Planifica tu aventura con mapas, rutas y recomendaciones.</p>
                 </div>
                 <div class="carousel-item">
-                    <p class="carousel-text fs-4">Comparte tus recorridos y experiencias con otros caminantes.</p>
+                    <p class="carousel-text">Comparte tus recorridos y experiencias con otros caminantes.</p>
                 </div>
                 <div class="carousel-item">
-                    <p class="carousel-text fs-4">Conéctate con la naturaleza desde tu smartphone.</p>
+                    <p class="carousel-text">Conéctate con la naturaleza desde tu smartphone.</p>
                 </div>
                 <div class="carousel-item">
-                    <p class="carousel-text fs-4">Rutas, mapas y más a un clic.</p>
+                    <p class="carousel-text">Rutas, mapas y más a un clic.</p>
                 </div>
                 <div class="carousel-item">
-                    <p class="carousel-text fs-4">La herramienta ideal para caminantes.</p>
+                    <p class="carousel-text">La herramienta ideal para caminantes.</p>
                 </div>
             </div>
 
-            <!-- Controles -->
             <button class="carousel-control-prev" type="button" data-bs-target="#conocenosCarousel" data-bs-slide="prev">
                 <span class="carousel-control-prev-icon" aria-hidden="true"></span>
                 <span class="visually-hidden">Anterior</span>
@@ -246,15 +1019,15 @@
 </section>
 
 <!-- ========== CTA SECTION ========== -->
-<section class="cta-section5 text-white text-center">
+<section class="cta-section5 text-center">
     <div class="container animate-on-scroll animate-from-bottom">
         <h2>¿Listo para Explorar Popayán?</h2>
         <p class="lead">Únete a la comunidad de Walk App y empieza tu próxima caminata hoy mismo.</p>
         <div class="cta-buttons mt-4">
-            <a href="{% url 'registro' %}" class="btn btn-success-lg me-3">
+            <a href="{% url 'registro' %}" class="btn-success-lg">
                 <i class="fas fa-user-plus"></i> Regístrate Gratis
             </a>
-            <a href="https://play.google.com/store" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-lg">
+            <a href="https://play.google.com/store" target="_blank" rel="noopener noreferrer" class="btn-outline-light-lg">
                 <i class="fab fa-google-play"></i> Descarga la App
             </a>
         </div>
@@ -266,15 +1039,12 @@
 {% block extra_js %}
     <script src="{% static 'js/scroll-animaciones.js' %}"></script>
     <script>
-        // Variable para verificar autenticación (se evalúa en el servidor)
         const userIsAuthenticated = {% if user.is_authenticated %}true{% else %}false{% endif %};
         
-        // Función para guardar rutas (favoritos)
         function guardarRuta(event, rutaId) {
-            // Obtener el botón que fue clickeado
+            event.stopPropagation();
             const btn = event.target.closest('.btn-save');
             
-            // Verificar si el usuario está autenticado
             if (userIsAuthenticated) {
                 fetch(`/api/rutas/${rutaId}/guardar/`, {
                     method: 'POST',
@@ -286,19 +1056,16 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        // Cambiar el ícono y texto del botón
                         const icon = btn.querySelector('i');
                         
                         if (data.guardada) {
-                            // Ruta guardada
                             icon.className = 'fas fa-heart';
                             btn.innerHTML = '<i class="fas fa-heart"></i> Guardada';
                             btn.classList.add('saved');
                             mostrarNotificacion('¡Ruta guardada en tus favoritos!', 'success');
                         } else {
-                            // Ruta removida
                             icon.className = 'far fa-heart';
-                            btn.innerHTML = '<i class="far fa-heart"></i> Guardar ruta';
+                            btn.innerHTML = '<i class="far fa-heart"></i> Guardar';
                             btn.classList.remove('saved');
                             mostrarNotificacion('Ruta eliminada de favoritos', 'info');
                         }
@@ -309,7 +1076,6 @@
                     mostrarNotificacion('Error al guardar la ruta', 'error');
                 });
             } else {
-                // Redirigir al login si no está autenticado
                 mostrarNotificacion('Debes iniciar sesión para guardar rutas', 'warning');
                 setTimeout(() => {
                     window.location.href = "{% url 'login' %}?next={{ request.path }}";
@@ -317,9 +1083,7 @@
             }
         }
 
-        // Función para mostrar notificaciones
         function mostrarNotificacion(mensaje, tipo) {
-            // Mapeo de tipos a clases de Bootstrap
             const tipoClase = {
                 'success': 'success',
                 'error': 'danger',
@@ -331,16 +1095,36 @@
             notificacion.className = `alert alert-${tipoClase[tipo] || 'info'} alert-dismissible fade show notification-toast`;
             notificacion.innerHTML = `
                 ${mensaje}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             `;
             notificacion.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
             
             document.body.appendChild(notificacion);
             
-            // Auto-cerrar después de 3 segundos
             setTimeout(() => {
                 notificacion.remove();
             }, 3000);
         }
+
+        // Scroll animations
+        document.addEventListener('DOMContentLoaded', function() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animated');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.animate-on-scroll').forEach(el => {
+                observer.observe(el);
+            });
+        });
     </script>
 {% endblock %}

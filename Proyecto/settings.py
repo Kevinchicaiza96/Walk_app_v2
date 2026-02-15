@@ -76,7 +76,7 @@ TEMPLATES = [
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'walk_app',
+        'NAME': 'walk_app2',
         'USER': 'root',
         'PASSWORD': '',
         'HOST': '127.0.0.1',
@@ -88,7 +88,7 @@ DATABASES = {
 }
 
 # AUTH
-AUTH_USER_MODEL = 'Aplicacion.UsuarioPersonalizado'
+AUTH_USER_MODEL = 'Aplicacion.Usuario'
 
 AUTH_PASSWORD_VALIDATORS = [
     {

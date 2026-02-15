@@ -3,18 +3,85 @@ from django.contrib.auth.models import AbstractUser
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
+from datetime import datetime, timedelta
 
-# MODELO PERSONALIZADO DE USUARIO
-class UsuarioPersonalizado(AbstractUser):
-    email = models.EmailField(unique=True)
-    fecha_registro = models.DateTimeField(auto_now_add=True)
-    puntos_totales = models.IntegerField(default=0)
+
+# ============================================================================
+# CRUD 1: USUARIOS Y ROLES
+# ============================================================================
+
+class Rol(models.Model):
+    """
+    Roles del sistema (Admin, Usuario, Moderador, etc.)
+    """
+    nombre = models.CharField(max_length=50, unique=True, verbose_name="Nombre del Rol")
+    descripcion = models.TextField(blank=True, null=True, verbose_name="Descripción")
+    activo = models.BooleanField(default=True, verbose_name="Activo")
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Rol"
+        verbose_name_plural = "Roles"
+        ordering = ['nombre']
+    
+    def __str__(self):
+        return self.nombre
+
+
+class Usuario(AbstractUser):
+    """
+    Usuario personalizado del sistema
+    """
+    email = models.EmailField(unique=True, verbose_name="Email")
+    telefono = models.CharField(max_length=20, blank=True, null=True, verbose_name="Teléfono")
+    foto_perfil = models.ImageField(upload_to='usuarios/perfiles/', blank=True, null=True, verbose_name="Foto de Perfil")
+    
+    # Relación con Rol
+    rol = models.ForeignKey(
+        Rol,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='usuarios',
+        verbose_name="Rol"
+    )
+    
+    # Información adicional
+    fecha_nacimiento = models.DateField(blank=True, null=True, verbose_name="Fecha de Nacimiento")
+    biografia = models.TextField(max_length=500, blank=True, null=True, verbose_name="Biografía")
+    
+    # Puntos y gamificación
+    puntos_totales = models.IntegerField(default=0, verbose_name="Puntos Totales")
+    nivel = models.IntegerField(default=1, verbose_name="Nivel")
+    
+    # Control de cuenta
+    cuenta_activa = models.BooleanField(default=True, verbose_name="Cuenta Activa")
+    fecha_registro = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Registro")
+    ultima_conexion = models.DateTimeField(blank=True, null=True, verbose_name="Última Conexión")
+    
+    class Meta:
+        verbose_name = "Usuario"
+        verbose_name_plural = "Usuarios"
+        ordering = ['-fecha_registro']
     
     def __str__(self):
         return self.username
+    
+    def actualizar_puntos(self, puntos):
+        """Actualiza puntos y calcula nivel"""
+        self.puntos_totales += puntos
+        self.nivel = (self.puntos_totales // 1000) + 1  # Cada 1000 puntos = 1 nivel
+        self.save()
 
-# MODELO DE RUTA
+
+# ============================================================================
+# CRUD 2: RUTAS Y RECORRIDOS
+# ============================================================================
+
 class Ruta(models.Model):
+    """
+    Rutas de senderismo predefinidas
+    """
     DIFICULTAD_CHOICES = [
         ('FACIL', 'Fácil'),
         ('MODERADO', 'Moderado'),
@@ -22,38 +89,43 @@ class Ruta(models.Model):
         ('EXTREMO', 'Extremo'),
     ]
     
-    nombre_ruta = models.CharField(max_length=255, verbose_name="Nombre de la Ruta")
+    nombre = models.CharField(max_length=255, verbose_name="Nombre de la Ruta")
     descripcion = models.TextField(blank=True, null=True, verbose_name="Descripción")
-    imagen = models.ImageField(upload_to='rutas_imagenes/', blank=True, null=True)
-    longitud = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Longitud (km)")
+    imagen_portada = models.ImageField(upload_to='rutas/', blank=True, null=True, verbose_name="Imagen de Portada")
     
-    # COORDENADAS - YA EXISTE (perfecto para el mapa)
+    # Ubicación y geografía
+    ubicacion = models.CharField(max_length=255, verbose_name="Ubicación")
+    provincia = models.CharField(max_length=100, blank=True, null=True, verbose_name="Provincia/Departamento")
+    pais = models.CharField(max_length=100, default='Colombia', verbose_name="País")
+    
+    # Coordenadas (puntos de inicio y fin)
+    lat_inicio = models.DecimalField(max_digits=10, decimal_places=7, verbose_name="Latitud de Inicio")
+    lng_inicio = models.DecimalField(max_digits=10, decimal_places=7, verbose_name="Longitud de Inicio")
+    lat_fin = models.DecimalField(max_digits=10, decimal_places=7, verbose_name="Latitud de Fin")
+    lng_fin = models.DecimalField(max_digits=10, decimal_places=7, verbose_name="Longitud de Fin")
+    
+    # Polilínea completa de la ruta
     coordenadas_ruta = models.JSONField(blank=True, null=True, verbose_name="Coordenadas de la Ruta")
     # Formato: [[lat1, lng1], [lat2, lng2], ...]
     
-    # NUEVOS CAMPOS PARA MÓVIL
-    lat_inicio = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True, verbose_name="Latitud de Inicio")
-    lng_inicio = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True, verbose_name="Longitud de Inicio")
-    lat_fin = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True, verbose_name="Latitud de Fin")
-    lng_fin = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True, verbose_name="Longitud de Fin")
-    elevacion_metros = models.IntegerField(null=True, blank=True, verbose_name="Elevación/Desnivel (metros)")
-    tiempo_estimado_horas = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, verbose_name="Tiempo Estimado (horas)")
+    # Características de la ruta
+    distancia_km = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Distancia (km)")
+    desnivel_metros = models.IntegerField(blank=True, null=True, verbose_name="Desnivel Acumulado (m)")
+    altitud_maxima = models.IntegerField(blank=True, null=True, verbose_name="Altitud Máxima (m)")
+    dificultad = models.CharField(max_length=20, choices=DIFICULTAD_CHOICES, default='MODERADO', verbose_name="Dificultad")
+    tiempo_estimado_horas = models.DecimalField(max_digits=4, decimal_places=2, verbose_name="Tiempo Estimado (horas)")
     
-    # CAMPOS EXISTENTES
-    dificultad = models.CharField(
-        max_length=50,
-        choices=DIFICULTAD_CHOICES,
-        default='MODERADO',
-        verbose_name="Dificultad"
-    )
-    
-    duracion_estimada = models.CharField(max_length=100, blank=True, null=True, verbose_name="Duración Estimada")
-    ubicacion_inicio = models.CharField(max_length=255, blank=True, null=True, verbose_name="Ubicación de Inicio")
-    ubicacion_fin = models.CharField(max_length=255, blank=True, null=True, verbose_name="Ubicación de Fin")
-    ubicacion = models.CharField(max_length=255, blank=True, null=True, verbose_name="Ubicación General")
+    # Información adicional
     puntos_interes = models.TextField(blank=True, null=True, verbose_name="Puntos de Interés")
-    vistas = models.PositiveIntegerField(default=0)
+    recomendaciones = models.TextField(blank=True, null=True, verbose_name="Recomendaciones")
+    mejor_epoca = models.CharField(max_length=200, blank=True, null=True, verbose_name="Mejor Época del Año")
     
+    # Estadísticas
+    veces_completada = models.IntegerField(default=0, verbose_name="Veces Completada")
+    calificacion_promedio = models.DecimalField(max_digits=3, decimal_places=2, default=0, verbose_name="Calificación Promedio")
+    
+    # Control
+    activa = models.BooleanField(default=True, verbose_name="Ruta Activa")
     creada_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -62,343 +134,566 @@ class Ruta(models.Model):
         related_name='rutas_creadas',
         verbose_name="Creada por"
     )
-    
     fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
+    fecha_actualizacion = models.DateTimeField(auto_now=True, verbose_name="Última Actualización")
     
-    usuarios_favoritos = models.ManyToManyField(
-        settings.AUTH_USER_MODEL,
-        through='UserRutaFavorita',
-        related_name='rutas_favoritas',
-        verbose_name="Marcada como Favorita por"
-    )
-
     class Meta:
         verbose_name = "Ruta"
         verbose_name_plural = "Rutas"
-        ordering = ['nombre_ruta']
-
-    def __str__(self):
-        return self.nombre_ruta
+        ordering = ['nombre']
     
-    # MÉTODO HELPER PARA API
-    def to_dict(self):
-        """Convierte la ruta a diccionario para la API"""
-        return {
-            'id': self.id,
-            'nombre_ruta': self.nombre_ruta,
-            'descripcion': self.descripcion or '',
-            'imagen': self.imagen.url if self.imagen else None,
-            'longitud_km': float(self.longitud),
-            'dificultad': self.dificultad,
-            'dificultad_display': self.get_dificultad_display(),
-            'duracion_estimada': self.duracion_estimada or '',
-            'tiempo_estimado_horas': float(self.tiempo_estimado_horas) if self.tiempo_estimado_horas else None,
-            'ubicacion': self.ubicacion or '',
-            'ubicacion_inicio': self.ubicacion_inicio or '',
-            'ubicacion_fin': self.ubicacion_fin or '',
-            'elevacion_metros': self.elevacion_metros,
-            'puntos_interes': self.puntos_interes or '',
-            'vistas': self.vistas,
-            'coordenadas': self.coordenadas_ruta or [],
-            'punto_inicio': {
-                'lat': float(self.lat_inicio) if self.lat_inicio else None,
-                'lng': float(self.lng_inicio) if self.lng_inicio else None
-            } if self.lat_inicio and self.lng_inicio else None,
-            'punto_fin': {
-                'lat': float(self.lat_fin) if self.lat_fin else None,
-                'lng': float(self.lng_fin) if self.lng_fin else None
-            } if self.lat_fin and self.lng_fin else None,
-        }
-
-# MODELO: RUTA FAVORITA
-class UserRutaFavorita(models.Model):
-    usuario = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='favoritas_intermedias'
-    )
-    ruta = models.ForeignKey(
-        Ruta,
-        on_delete=models.CASCADE,
-        related_name='favorita_por_usuarios'
-    )
-    fecha_agregado = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ('usuario', 'ruta')
-        verbose_name = "Ruta Favorita de Usuario"
-        verbose_name_plural = "Rutas Favoritas de Usuarios"
-
     def __str__(self):
-        return f"{self.usuario.username} - {self.ruta.nombre_ruta}"
-
-# MODELO: RUTA RECORRIDA
-class RutaRecorrida(models.Model):
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    ruta = models.ForeignKey(Ruta, on_delete=models.CASCADE)
-    fecha = models.DateField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.usuario.username} - {self.ruta.nombre_ruta}"
-
-# COMUNIDAD
-class Publicacion(models.Model):
-    usuario = models.ForeignKey(UsuarioPersonalizado, on_delete=models.CASCADE)
-    ruta = models.ForeignKey(Ruta, on_delete=models.CASCADE, null=True, blank=True)
-    texto = models.TextField(max_length=500)
-    imagen = models.ImageField(upload_to='publicaciones/', blank=True, null=True)
-    fecha_publicacion = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.usuario.username} - {self.fecha_publicacion}"
+        return f"{self.nombre} - {self.ubicacion}"
+    
+    def incrementar_contador(self):
+        """Incrementa el contador de veces completada"""
+        self.veces_completada += 1
+        self.save()
 
 
-class Comentario(models.Model):
-    publicacion = models.ForeignKey(Publicacion, on_delete=models.CASCADE, related_name='comentarios')
-    usuario = models.ForeignKey(UsuarioPersonalizado, on_delete=models.CASCADE)
-    texto = models.TextField(max_length=300)
-    fecha = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.usuario.username} comentó en {self.publicacion}"
-
-# MODELO DE JUEGOS 
-class HistorialJuegoTrivia(models.Model):
-    CATEGORIAS_CHOICES = [
-        ('rutas', 'Rutas'),
-        ('equipo', 'Equipo'),
-        ('seguridad', 'Seguridad'),
-        ('flora-fauna', 'Flora y Fauna'),
-        ('tecnicas', 'Técnicas'),
-        ('lugares', 'Lugares Icónicos'),
+class Recorrido(models.Model):
+    """
+    Recorridos/Caminatas realizadas por los usuarios con tracking GPS
+    """
+    ESTADO_CHOICES = [
+        ('EN_PROGRESO', 'En Progreso'),
+        ('COMPLETADO', 'Completado'),
+        ('PAUSADO', 'Pausado'),
+        ('CANCELADO', 'Cancelado'),
     ]
     
     usuario = models.ForeignKey(
-        UsuarioPersonalizado,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='juegos_trivia',
-        verbose_name='Usuario'
+        related_name='recorridos',
+        verbose_name="Usuario"
     )
     
-    categoria = models.CharField(
-        max_length=20,
-        choices=CATEGORIAS_CHOICES,
-        verbose_name='Categoría/Nivel'
-    )
-    
-    puntos = models.IntegerField(
-        default=0,
-        validators=[MinValueValidator(0), MaxValueValidator(500)],
-        verbose_name='Puntos Obtenidos'
-    )
-    
-    respuestas_correctas = models.IntegerField(
-        default=0,
-        validators=[MinValueValidator(0), MaxValueValidator(5)],
-        verbose_name='Respuestas Correctas'
-    )
-    
-    respuestas_incorrectas = models.IntegerField(
-        default=0,
-        validators=[MinValueValidator(0), MaxValueValidator(5)],
-        verbose_name='Respuestas Incorrectas'
-    )
-    
-    fecha_juego = models.DateTimeField(
-        default=timezone.now,
-        verbose_name='Fecha y Hora del Juego'
-    )
-    
-    duracion_segundos = models.IntegerField(
+    ruta = models.ForeignKey(
+        Ruta,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        verbose_name='Duración (segundos)'
+        related_name='recorridos_realizados',
+        verbose_name="Ruta Asociada"
     )
     
+    # Información básica
+    titulo = models.CharField(max_length=200, verbose_name="Título del Recorrido")
+    descripcion = models.TextField(blank=True, null=True, verbose_name="Descripción")
+    
+    # Ubicación
+    ubicacion = models.CharField(max_length=255, verbose_name="Ubicación")
+    
+    # Tracking GPS
+    coordenadas_recorrido = models.JSONField(blank=True, null=True, verbose_name="Coordenadas del Recorrido")
+    # Formato: [[lat1, lng1, timestamp], [lat2, lng2, timestamp], ...]
+    
+    # Métricas
+    distancia_km = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Distancia (km)")
+    duracion_segundos = models.IntegerField(default=0, verbose_name="Duración (segundos)")
+    velocidad_promedio_kmh = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name="Velocidad Promedio (km/h)")
+    calorias_quemadas = models.IntegerField(default=0, verbose_name="Calorías Quemadas (aprox)")
+    pasos = models.IntegerField(default=0, verbose_name="Pasos Aproximados")
+    
+    # Altimetría
+    altitud_minima = models.IntegerField(blank=True, null=True, verbose_name="Altitud Mínima (m)")
+    altitud_maxima = models.IntegerField(blank=True, null=True, verbose_name="Altitud Máxima (m)")
+    desnivel_acumulado = models.IntegerField(default=0, verbose_name="Desnivel Acumulado (m)")
+    
+    # Gamificación
+    puntos_obtenidos = models.IntegerField(default=0, verbose_name="Puntos Obtenidos")
+    
+    # Estado y tiempo
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='EN_PROGRESO', verbose_name="Estado")
+    fecha_inicio = models.DateTimeField(verbose_name="Fecha y Hora de Inicio")
+    fecha_fin = models.DateTimeField(blank=True, null=True, verbose_name="Fecha y Hora de Fin")
+    
+    # Clima (opcional)
+    clima = models.CharField(max_length=50, blank=True, null=True, verbose_name="Clima")
+    temperatura = models.IntegerField(blank=True, null=True, verbose_name="Temperatura (°C)")
+    
+    # Control
+    publico = models.BooleanField(default=True, verbose_name="Recorrido Público")
+    fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
+    
     class Meta:
-        verbose_name = 'Historial de Juego'
-        verbose_name_plural = 'Historial de Juegos'
-        ordering = ['-fecha_juego']
-        indexes = [
-            models.Index(fields=['-fecha_juego']),
-            models.Index(fields=['usuario', '-fecha_juego']),
-            models.Index(fields=['categoria']),
-        ]
+        verbose_name = "Recorrido"
+        verbose_name_plural = "Recorridos"
+        ordering = ['-fecha_inicio']
     
     def __str__(self):
-        return f"{self.usuario.username} - {self.get_categoria_display()} - {self.puntos} pts"
+        return f"{self.usuario.username} - {self.titulo}"
     
     @property
-    def porcentaje_acierto(self):
-        total = self.respuestas_correctas + self.respuestas_incorrectas
-        if total == 0:
-            return 0
-        return round((self.respuestas_correctas / total) * 100, 2)
+    def duracion_formato(self):
+        """Retorna la duración en formato legible (HH:MM:SS)"""
+        horas = self.duracion_segundos // 3600
+        minutos = (self.duracion_segundos % 3600) // 60
+        segundos = self.duracion_segundos % 60
+        return f"{horas:02d}:{minutos:02d}:{segundos:02d}"
     
-    @property
-    def calificacion(self):
-        porcentaje = self.porcentaje_acierto
-        if porcentaje >= 90:
-            return "Excelente"
-        elif porcentaje >= 70:
-            return "Muy Bien"
-        elif porcentaje >= 50:
-            return "Bien"
-        else:
-            return "Necesita Mejorar"
+    def calcular_puntos(self):
+        """Calcula puntos basados en distancia y desnivel"""
+        puntos = int(self.distancia_km * 10)  # 10 puntos por km
+        puntos += int(self.desnivel_acumulado / 10)  # 1 punto cada 10m de desnivel
+        self.puntos_obtenidos = puntos
+        self.save()
+        return puntos
     
-    def save(self, *args, **kwargs):
-        total_respuestas = self.respuestas_correctas + self.respuestas_incorrectas
-        if total_respuestas > 5:
-            raise ValueError("El total de respuestas no puede exceder 5")
+    def finalizar_recorrido(self):
+        """Marca el recorrido como completado y otorga puntos"""
+        self.estado = 'COMPLETADO'
+        self.fecha_fin = timezone.now()
+        self.save()
         
-        puntos_esperados = self.respuestas_correctas * 100
-        if self.puntos != puntos_esperados:
-            self.puntos = puntos_esperados
+        # Calcular y otorgar puntos
+        puntos = self.calcular_puntos()
+        self.usuario.actualizar_puntos(puntos)
         
-        super().save(*args, **kwargs)
+        # Si está asociado a una ruta, incrementar contador
+        if self.ruta:
+            self.ruta.incrementar_contador()
 
 
-class EstadisticasUsuarioTrivia(models.Model):
-    usuario = models.OneToOneField(
-        UsuarioPersonalizado,
+class RutaRecorrida(models.Model):
+    """
+    Tabla intermedia: relación entre Usuario y Ruta
+    Registra qué rutas ha completado cada usuario
+    """
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='estadisticas_trivia',
-        verbose_name='Usuario'
+        related_name='rutas_completadas',
+        verbose_name="Usuario"
     )
     
-    total_juegos = models.IntegerField(default=0, verbose_name='Total de Juegos')
-    total_puntos = models.IntegerField(default=0, verbose_name='Puntos Totales Acumulados')
-    mejor_puntaje = models.IntegerField(default=0, verbose_name='Mejor Puntaje')
-    categoria_favorita = models.CharField(max_length=20, blank=True, null=True, verbose_name='Categoría Favorita')
-    total_correctas = models.IntegerField(default=0, verbose_name='Total Respuestas Correctas')
-    total_incorrectas = models.IntegerField(default=0, verbose_name='Total Respuestas Incorrectas')
-    ultima_actualizacion = models.DateTimeField(auto_now=True, verbose_name='Última Actualización')
+    ruta = models.ForeignKey(
+        Ruta,
+        on_delete=models.CASCADE,
+        related_name='usuarios_completaron',
+        verbose_name="Ruta"
+    )
+    
+    recorrido = models.ForeignKey(
+        Recorrido,
+        on_delete=models.CASCADE,
+        related_name='ruta_asociada',
+        verbose_name="Recorrido"
+    )
+    
+    fecha_completado = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Completado")
+    calificacion = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        blank=True,
+        null=True,
+        verbose_name="Calificación (1-5)"
+    )
     
     class Meta:
-        verbose_name = 'Estadística de Usuario'
-        verbose_name_plural = 'Estadísticas de Usuarios'
+        verbose_name = "Ruta Completada"
+        verbose_name_plural = "Rutas Completadas"
+        unique_together = ['usuario', 'ruta', 'recorrido']
+        ordering = ['-fecha_completado']
+    
+    def __str__(self):
+        return f"{self.usuario.username} completó {self.ruta.nombre}"
+
+
+class RutaFavorita(models.Model):
+    """
+    Rutas marcadas como favoritas por los usuarios
+    """
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='rutas_favoritas',
+        verbose_name="Usuario"
+    )
+    
+    ruta = models.ForeignKey(
+        Ruta,
+        on_delete=models.CASCADE,
+        related_name='marcada_por_usuarios',
+        verbose_name="Ruta"
+    )
+    
+    fecha_agregado = models.DateTimeField(auto_now_add=True, verbose_name="Fecha Agregado")
+    
+    class Meta:
+        verbose_name = "Ruta Favorita"
+        verbose_name_plural = "Rutas Favoritas"
+        unique_together = ['usuario', 'ruta']
+        ordering = ['-fecha_agregado']
+    
+    def __str__(self):
+        return f"{self.usuario.username} - {self.ruta.nombre}"
+
+
+# ============================================================================
+# CRUD 3: PERMISOS Y ROLES
+# ============================================================================
+
+class Permiso(models.Model):
+    """
+    Permisos del sistema
+    """
+    nombre = models.CharField(max_length=100, unique=True, verbose_name="Nombre del Permiso")
+    codigo = models.CharField(max_length=50, unique=True, verbose_name="Código")
+    descripcion = models.TextField(blank=True, null=True, verbose_name="Descripción")
+    modulo = models.CharField(max_length=50, verbose_name="Módulo")
+    activo = models.BooleanField(default=True, verbose_name="Activo")
+    
+    class Meta:
+        verbose_name = "Permiso"
+        verbose_name_plural = "Permisos"
+        ordering = ['modulo', 'nombre']
+    
+    def __str__(self):
+        return f"{self.modulo} - {self.nombre}"
+
+
+class RolPermiso(models.Model):
+    """
+    Tabla intermedia: relación Many-to-Many entre Rol y Permiso
+    """
+    rol = models.ForeignKey(
+        Rol,
+        on_delete=models.CASCADE,
+        related_name='permisos_asignados',
+        verbose_name="Rol"
+    )
+    
+    permiso = models.ForeignKey(
+        Permiso,
+        on_delete=models.CASCADE,
+        related_name='roles_con_permiso',
+        verbose_name="Permiso"
+    )
+    
+    fecha_asignacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Asignación")
+    
+    class Meta:
+        verbose_name = "Rol-Permiso"
+        verbose_name_plural = "Roles-Permisos"
+        unique_together = ['rol', 'permiso']
+    
+    def __str__(self):
+        return f"{self.rol.nombre} - {self.permiso.nombre}"
+
+
+# ============================================================================
+# CRUD 4: GALERÍA
+# ============================================================================
+
+class Galeria(models.Model):
+    """
+    Galería de fotos asociadas a recorridos
+    """
+    recorrido = models.ForeignKey(
+        Recorrido,
+        on_delete=models.CASCADE,
+        related_name='fotos',
+        verbose_name="Recorrido"
+    )
+    
+    imagen = models.ImageField(upload_to='galeria/recorridos/', verbose_name="Imagen")
+    titulo = models.CharField(max_length=200, blank=True, null=True, verbose_name="Título")
+    descripcion = models.TextField(max_length=500, blank=True, null=True, verbose_name="Descripción")
+    
+    # Ubicación de la foto
+    latitud = models.DecimalField(max_digits=10, decimal_places=7, blank=True, null=True, verbose_name="Latitud")
+    longitud = models.DecimalField(max_digits=10, decimal_places=7, blank=True, null=True, verbose_name="Longitud")
+    
+    # Metadata
+    fecha_captura = models.DateTimeField(blank=True, null=True, verbose_name="Fecha de Captura")
+    fecha_subida = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Subida")
+    
+    # Control
+    es_portada = models.BooleanField(default=False, verbose_name="Usar como Portada del Recorrido")
+    orden = models.IntegerField(default=0, verbose_name="Orden de Visualización")
+    
+    class Meta:
+        verbose_name = "Foto de Galería"
+        verbose_name_plural = "Galería de Fotos"
+        ordering = ['recorrido', 'orden', '-fecha_captura']
+    
+    def __str__(self):
+        return f"Foto de {self.recorrido.titulo}"
+
+
+# ============================================================================
+# CRUD 5: EXPERIENCIAS Y COMUNIDAD
+# ============================================================================
+
+class Experiencia(models.Model):
+    """
+    Publicaciones/Posts de la comunidad donde usuarios comparten experiencias
+    """
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='experiencias',
+        verbose_name="Usuario"
+    )
+    
+    recorrido = models.ForeignKey(
+        Recorrido,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='experiencias_compartidas',
+        verbose_name="Recorrido Asociado"
+    )
+    
+    ruta = models.ForeignKey(
+        Ruta,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='experiencias_en_ruta',
+        verbose_name="Ruta Asociada"
+    )
+    
+    # Contenido
+    titulo = models.CharField(max_length=200, verbose_name="Título")
+    contenido = models.TextField(verbose_name="Contenido")
+    imagen = models.ImageField(upload_to='experiencias/', blank=True, null=True, verbose_name="Imagen")
+    
+    # Interacciones
+    likes = models.IntegerField(default=0, verbose_name="Likes")
+    vistas = models.IntegerField(default=0, verbose_name="Vistas")
+    
+    # Control
+    publicado = models.BooleanField(default=True, verbose_name="Publicado")
+    fecha_publicacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Publicación")
+    fecha_actualizacion = models.DateTimeField(auto_now=True, verbose_name="Última Actualización")
+    
+    class Meta:
+        verbose_name = "Experiencia"
+        verbose_name_plural = "Experiencias"
+        ordering = ['-fecha_publicacion']
+    
+    def __str__(self):
+        return f"{self.usuario.username} - {self.titulo}"
+
+
+class Comentario(models.Model):
+    """
+    Comentarios en las experiencias
+    """
+    experiencia = models.ForeignKey(
+        Experiencia,
+        on_delete=models.CASCADE,
+        related_name='comentarios',
+        verbose_name="Experiencia"
+    )
+    
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='comentarios_realizados',
+        verbose_name="Usuario"
+    )
+    
+    contenido = models.TextField(max_length=500, verbose_name="Contenido")
+    
+    # Interacciones
+    likes = models.IntegerField(default=0, verbose_name="Likes")
+    
+    # Control
+    fecha_comentario = models.DateTimeField(auto_now_add=True, verbose_name="Fecha del Comentario")
+    editado = models.BooleanField(default=False, verbose_name="Editado")
+    fecha_edicion = models.DateTimeField(blank=True, null=True, verbose_name="Fecha de Edición")
+    
+    class Meta:
+        verbose_name = "Comentario"
+        verbose_name_plural = "Comentarios"
+        ordering = ['fecha_comentario']
+    
+    def __str__(self):
+        return f"{self.usuario.username} comentó en {self.experiencia.titulo}"
+
+
+# ============================================================================
+# CRUD 6: RANKING Y ESTADÍSTICAS
+# ============================================================================
+
+class Semana(models.Model):
+    """
+    Períodos semanales para el sistema de ranking
+    """
+    numero_semana = models.IntegerField(verbose_name="Número de Semana del Año")
+    anio = models.IntegerField(verbose_name="Año")
+    fecha_inicio = models.DateField(verbose_name="Fecha de Inicio")
+    fecha_fin = models.DateField(verbose_name="Fecha de Fin")
+    activa = models.BooleanField(default=False, verbose_name="Semana Activa")
+    
+    class Meta:
+        verbose_name = "Semana"
+        verbose_name_plural = "Semanas"
+        unique_together = ['numero_semana', 'anio']
+        ordering = ['-anio', '-numero_semana']
+    
+    def __str__(self):
+        return f"Semana {self.numero_semana} - {self.anio}"
+    
+    @classmethod
+    def obtener_semana_actual(cls):
+        """Obtiene o crea la semana actual"""
+        hoy = timezone.now().date()
+        numero_semana = hoy.isocalendar()[1]
+        anio = hoy.year
+        
+        # Calcular inicio y fin de la semana (lunes a domingo)
+        inicio_semana = hoy - timedelta(days=hoy.weekday())
+        fin_semana = inicio_semana + timedelta(days=6)
+        
+        semana, created = cls.objects.get_or_create(
+            numero_semana=numero_semana,
+            anio=anio,
+            defaults={
+                'fecha_inicio': inicio_semana,
+                'fecha_fin': fin_semana,
+                'activa': True
+            }
+        )
+        
+        return semana
+
+
+class Ranking(models.Model):
+    """
+    Ranking semanal de usuarios
+    """
+    TIPO_RANKING = [
+        ('SEMANAL', 'Semanal'),
+        ('MENSUAL', 'Mensual'),
+        ('ANUAL', 'Anual'),
+        ('GLOBAL', 'Global'),
+    ]
+    
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='rankings',
+        verbose_name="Usuario"
+    )
+    
+    semana = models.ForeignKey(
+        Semana,
+        on_delete=models.CASCADE,
+        related_name='rankings_semana',
+        verbose_name="Semana"
+    )
+    
+    # Métricas
+    puntos = models.IntegerField(default=0, verbose_name="Puntos de la Semana")
+    distancia_km = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Distancia (km)")
+    recorridos_completados = models.IntegerField(default=0, verbose_name="Recorridos Completados")
+    tiempo_total_minutos = models.IntegerField(default=0, verbose_name="Tiempo Total (minutos)")
+    
+    # Posición
+    posicion = models.IntegerField(verbose_name="Posición en el Ranking")
+    
+    # Control
+    tipo = models.CharField(max_length=20, choices=TIPO_RANKING, default='SEMANAL', verbose_name="Tipo de Ranking")
+    fecha_calculo = models.DateTimeField(auto_now=True, verbose_name="Fecha de Cálculo")
+    
+    class Meta:
+        verbose_name = "Ranking"
+        verbose_name_plural = "Rankings"
+        unique_together = ['usuario', 'semana', 'tipo']
+        ordering = ['semana', 'posicion']
+    
+    def __str__(self):
+        return f"#{self.posicion} - {self.usuario.username} - Semana {self.semana.numero_semana}"
+
+
+class Estadistica(models.Model):
+    """
+    Estadísticas acumuladas del usuario
+    """
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='estadisticas',
+        verbose_name="Usuario"
+    )
+    
+    # Totales acumulados
+    total_recorridos = models.IntegerField(default=0, verbose_name="Total de Recorridos")
+    total_distancia_km = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Distancia Total (km)")
+    total_tiempo_minutos = models.IntegerField(default=0, verbose_name="Tiempo Total (minutos)")
+    total_desnivel_metros = models.IntegerField(default=0, verbose_name="Desnivel Total Acumulado (m)")
+    total_calorias = models.IntegerField(default=0, verbose_name="Calorías Totales Quemadas")
+    
+    # Récords personales
+    recorrido_mas_largo_km = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Recorrido Más Largo (km)")
+    mayor_desnivel_metros = models.IntegerField(default=0, verbose_name="Mayor Desnivel en un Recorrido (m)")
+    mejor_velocidad_kmh = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name="Mejor Velocidad (km/h)")
+    
+    # Rutas
+    rutas_completadas = models.IntegerField(default=0, verbose_name="Rutas Diferentes Completadas")
+    rutas_favoritas_count = models.IntegerField(default=0, verbose_name="Rutas Marcadas como Favoritas")
+    
+    # Actividad
+    dias_activos = models.IntegerField(default=0, verbose_name="Días Activos")
+    racha_actual = models.IntegerField(default=0, verbose_name="Racha Actual (días consecutivos)")
+    racha_maxima = models.IntegerField(default=0, verbose_name="Racha Máxima")
+    
+    # Comunidad
+    experiencias_publicadas = models.IntegerField(default=0, verbose_name="Experiencias Publicadas")
+    comentarios_realizados = models.IntegerField(default=0, verbose_name="Comentarios Realizados")
+    likes_recibidos = models.IntegerField(default=0, verbose_name="Likes Recibidos")
+    
+    # Control
+    ultima_actualizacion = models.DateTimeField(auto_now=True, verbose_name="Última Actualización")
+    
+    class Meta:
+        verbose_name = "Estadística de Usuario"
+        verbose_name_plural = "Estadísticas de Usuarios"
     
     def __str__(self):
         return f"Estadísticas de {self.usuario.username}"
     
-    @property
-    def promedio_puntos(self):
-        if self.total_juegos == 0:
-            return 0
-        return round(self.total_puntos / self.total_juegos, 2)
-    
-    @property
-    def tasa_acierto_global(self):
-        total = self.total_correctas + self.total_incorrectas
-        if total == 0:
-            return 0
-        return round((self.total_correctas / total) * 100, 2)
-    
-    def actualizar_estadisticas(self, juego):
-        self.total_juegos += 1
-        self.total_puntos += juego.puntos
-        self.total_correctas += juego.respuestas_correctas
-        self.total_incorrectas += juego.respuestas_incorrectas
+    def actualizar_desde_recorrido(self, recorrido):
+        """Actualiza estadísticas con un nuevo recorrido"""
+        self.total_recorridos += 1
+        self.total_distancia_km += recorrido.distancia_km
+        self.total_tiempo_minutos += recorrido.duracion_segundos // 60
+        self.total_desnivel_metros += recorrido.desnivel_acumulado
+        self.total_calorias += recorrido.calorias_quemadas
         
-        if juego.puntos > self.mejor_puntaje:
-            self.mejor_puntaje = juego.puntos
+        # Actualizar récords
+        if recorrido.distancia_km > self.recorrido_mas_largo_km:
+            self.recorrido_mas_largo_km = recorrido.distancia_km
         
-        from django.db.models import Count
-        categoria_mas_jugada = HistorialJuegoTrivia.objects.filter(
-            usuario=self.usuario
-        ).values('categoria').annotate(
-            count=Count('categoria')
-        ).order_by('-count').first()
+        if recorrido.desnivel_acumulado > self.mayor_desnivel_metros:
+            self.mayor_desnivel_metros = recorrido.desnivel_acumulado
         
-        if categoria_mas_jugada:
-            self.categoria_favorita = categoria_mas_jugada['categoria']
+        if recorrido.velocidad_promedio_kmh > self.mejor_velocidad_kmh:
+            self.mejor_velocidad_kmh = recorrido.velocidad_promedio_kmh
         
         self.save()
 
-# Señales
+
+# ============================================================================
+# SEÑALES (SIGNALS)
+# ============================================================================
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-@receiver(post_save, sender=HistorialJuegoTrivia)
-def actualizar_estadisticas_usuario(sender, instance, created, **kwargs):
-    if created and instance.usuario:
-        estadisticas, created = EstadisticasUsuarioTrivia.objects.get_or_create(
-            usuario=instance.usuario
-        )
-        estadisticas.actualizar_estadisticas(instance)
+@receiver(post_save, sender=Usuario)
+def crear_estadisticas_usuario(sender, instance, created, **kwargs):
+    """Crea estadísticas cuando se crea un nuevo usuario"""
+    if created:
+        Estadistica.objects.create(usuario=instance)
 
-# MODELO DE MAPA ROTO
-class MapaRoto(models.Model):
-    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    mapas_resueltos = models.IntegerField(default=0)
-    
-    def __str__(self):
-        return f"{self.usuario.username} - {self.mapas_resueltos} mapas"
-
-# MODELO DE RANKING
-class UserProfile(models.Model):
-    usuario = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='perfil'
-    )
-    total_puntos = models.IntegerField(default=0)
-    puntos_mensuales = models.IntegerField(default=0)
-    puntos_semanales = models.IntegerField(default=0)
-    distancia_total_km = models.FloatField(default=0)
-    dias_activos = models.IntegerField(default=0)
-    ultima_actividad = models.DateField(null=True, blank=True)
-    
-    def __str__(self):
-        return self.usuario.username
-    
-    def actualizar_estadisticas(self, puntos, distancia_km):
-        self.puntos_semanales += puntos
-        self.total_puntos += puntos
-        self.puntos_mensuales += puntos
-        self.distancia_total_km += distancia_km
-        
-        hoy = timezone.now().date()
-        if self.ultima_actividad != hoy:
-            self.dias_activos += 1
-            self.ultima_actividad = hoy
-        
-        self.save()
-
-
-class Walk(models.Model):
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    titulo = models.CharField(max_length=100)
-    localizacion = models.CharField(max_length=100)
-    fecha = models.DateField()
-    distancia_km = models.FloatField()
-    duracion_segundos = models.IntegerField(default=0, verbose_name="Duración en Segundos")
-    duration_horas = models.FloatField(default=0, verbose_name="Duración en Horas")
-    puntos_caminata = models.IntegerField()
-    image = models.ImageField(upload_to='walks/', blank=True, null=True)
-    en_progreso = models.BooleanField(default=False)
-    fecha_inicio = models.DateTimeField(null=True, blank=True)
-    coordenadas_recorrido = models.JSONField(blank=True, null=True, verbose_name="Coordenadas del Recorrido")
-    
-    def __str__(self):
-        return self.titulo
-    
-    def calcular_puntos_por_distancia(self, distancia_metros):
-        return int((distancia_metros / 5) * 10)
-
-
-class RankingSemanal(models.Model):
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    semana_inicio = models.DateField()
-    semana_fin = models.DateField()
-    puntos_semana = models.IntegerField()
-    distancia_semana = models.FloatField()
-    posicion = models.IntegerField()
-    
-    class Meta:
-        ordering = ['posicion']
-        unique_together = ['usuario', 'semana_inicio']
-    
-    def __str__(self):
-        return f"{self.usuario.username} - Semana {self.semana_inicio}"
+@receiver(post_save, sender=Recorrido)
+def actualizar_estadisticas_recorrido(sender, instance, created, **kwargs):
+    """Actualiza estadísticas cuando se completa un recorrido"""
+    if instance.estado == 'COMPLETADO':
+        estadisticas, created = Estadistica.objects.get_or_create(usuario=instance.usuario)
+        estadisticas.actualizar_desde_recorrido(instance)

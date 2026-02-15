@@ -1,15 +1,16 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import UsuarioPersonalizado, Ruta
-from .models import Publicacion, Comentario
+from .models import Usuario, Ruta, Experiencia, Comentario
 
-# ============================
-# FORMULARIO DE REGISTRO
-# ============================
+
+# ============================================================================
+# FORMULARIOS DE USUARIO
+# ============================================================================
+
 class RegistroUsuarioForms(UserCreationForm):
     class Meta:
-        model = UsuarioPersonalizado
-        fields = ['username', 'email']  # campos reales del modelo personalizado
+        model = Usuario
+        fields = ['username', 'email']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -18,35 +19,42 @@ class RegistroUsuarioForms(UserCreationForm):
         self.fields['password1'].label = 'Contraseña'
         self.fields['password2'].label = 'Confirmar contraseña'
 
-# ============================
-# FORMULARIO DE LOGIN
-# ============================
+
 class LoginForm(forms.Form):
     username = forms.CharField(label='Nombre de usuario', max_length=100)
     password = forms.CharField(label='Contraseña', widget=forms.PasswordInput)
 
-# ============================
-# FORMULARIO DE CREACIÓN DE RUTA
-# ============================
+
+# ============================================================================
+# FORMULARIO DE RUTA
+# ============================================================================
+
 class RutaForm(forms.ModelForm):
     class Meta:
         model = Ruta
         fields = [
-            'nombre_ruta',
+            'nombre',  # CAMBIO: nombre_ruta -> nombre
             'descripcion',
-            'imagen',
-            'longitud',
+            'imagen_portada',  # CAMBIO: imagen -> imagen_portada
+            'distancia_km',  # CAMBIO: longitud -> distancia_km
             'dificultad',
-            'duracion_estimada',
-            'ubicacion_inicio',
-            'ubicacion_fin',
+            'tiempo_estimado_horas',  # CAMBIO: duracion_estimada -> tiempo_estimado_horas
             'ubicacion',
+            'provincia',
+            'lat_inicio',
+            'lng_inicio',
+            'lat_fin',
+            'lng_fin',
             'puntos_interes',
-            'coordenadas_ruta',  # Añadido
+            'coordenadas_ruta',
+            'desnivel_metros',
+            'altitud_maxima',
+            'recomendaciones',
+            'mejor_epoca',
         ]
         
         widgets = {
-            'nombre_ruta': forms.TextInput(attrs={
+            'nombre': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Ej: Sendero Alto de San Miguel'
             }),
@@ -55,7 +63,7 @@ class RutaForm(forms.ModelForm):
                 'rows': 4,
                 'placeholder': 'Describe la ruta, qué pueden esperar los excursionistas...'
             }),
-            'longitud': forms.NumberInput(attrs={
+            'distancia_km': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Ej: 5.5',
                 'step': '0.1',
@@ -64,28 +72,65 @@ class RutaForm(forms.ModelForm):
             'dificultad': forms.Select(attrs={
                 'class': 'form-control'
             }),
-            'duracion_estimada': forms.TextInput(attrs={
+            'tiempo_estimado_horas': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Ej: 2-3 horas'
-            }),
-            'ubicacion_inicio': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Ej: Calle #3 - 5...'
-            }),
-            'ubicacion_fin': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Ej: carrera #5 - A2...'
+                'placeholder': 'Ej: 2.5',
+                'step': '0.5',
+                'min': '0'
             }),
             'ubicacion': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Ej: Popayan, Parque caldas'
+                'placeholder': 'Ej: Popayán, Parque Caldas'
+            }),
+            'provincia': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: Cauca'
+            }),
+            'lat_inicio': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: 2.443567',
+                'step': '0.0000001'
+            }),
+            'lng_inicio': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: -76.605892',
+                'step': '0.0000001'
+            }),
+            'lat_fin': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: 2.445678',
+                'step': '0.0000001'
+            }),
+            'lng_fin': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: -76.607123',
+                'step': '0.0000001'
+            }),
+            'desnivel_metros': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: 250',
+                'min': '0'
+            }),
+            'altitud_maxima': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: 1850',
+                'min': '0'
             }),
             'puntos_interes': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
                 'placeholder': 'Ej: Pueblo Patojo, El Morro, Zona de camping...'
             }),
-            'imagen': forms.FileInput(attrs={
+            'recomendaciones': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Ej: Llevar suficiente agua, usar protector solar...'
+            }),
+            'mejor_epoca': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: Junio a Septiembre (temporada seca)'
+            }),
+            'imagen_portada': forms.FileInput(attrs={
                 'class': 'form-control-file',
                 'accept': 'image/*'
             }),
@@ -95,34 +140,126 @@ class RutaForm(forms.ModelForm):
         }
         
         labels = {
-            'nombre_ruta': 'Nombre de la Ruta',
+            'nombre': 'Nombre de la Ruta',
             'descripcion': 'Descripción',
-            'imagen': 'Imagen de la Ruta',
-            'longitud': 'Longitud (km)',
+            'imagen_portada': 'Imagen de la Ruta',
+            'distancia_km': 'Distancia (km)',
             'dificultad': 'Dificultad',
-            'duracion_estimada': 'Duración Estimada',
-            'ubicacion_inicio': 'Ubicación de Inicio',
-            'ubicacion_fin': 'Ubicación de Fin',
-            'ubicacion': 'Ubicación General',
+            'tiempo_estimado_horas': 'Tiempo Estimado (horas)',
+            'ubicacion': 'Ubicación',
+            'provincia': 'Provincia/Departamento',
+            'lat_inicio': 'Latitud de Inicio',
+            'lng_inicio': 'Longitud de Inicio',
+            'lat_fin': 'Latitud de Fin',
+            'lng_fin': 'Longitud de Fin',
+            'desnivel_metros': 'Desnivel Acumulado (metros)',
+            'altitud_maxima': 'Altitud Máxima (metros)',
             'puntos_interes': 'Puntos de Interés',
+            'recomendaciones': 'Recomendaciones',
+            'mejor_epoca': 'Mejor Época del Año',
             'coordenadas_ruta': 'Coordenadas de la Ruta',
         }
 
-#==================
-# COMUNIDAD
-#==================
+
+# ============================================================================
+# FORMULARIOS DE COMUNIDAD
+# ============================================================================
+
 class PublicacionForm(forms.ModelForm):
+    """
+    Formulario para Experiencias (antes Publicaciones)
+    Mantiene el nombre PublicacionForm para compatibilidad con views.py
+    """
     class Meta:
-        model = Publicacion
-        fields = ['ruta', 'texto', 'imagen']  # ← CAMBIADO: 'comentario' → 'texto'
+        model = Experiencia  # CAMBIO: Publicacion -> Experiencia
+        fields = ['ruta', 'titulo', 'contenido', 'imagen']  # CAMBIO: texto -> contenido, agregado titulo
         widgets = {
-            'texto': forms.Textarea(attrs={'rows': 3}),  # ← CAMBIADO: 'comentario' → 'texto'
+            'titulo': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Título de tu experiencia...'
+            }),
+            'contenido': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Comparte tu experiencia...'
+            }),
+            'ruta': forms.Select(attrs={
+                'class': 'form-control'
+            }),
+            'imagen': forms.FileInput(attrs={
+                'class': 'form-control-file',
+                'accept': 'image/*'
+            }),
         }
+        labels = {
+            'ruta': 'Ruta Asociada (opcional)',
+            'titulo': 'Título',
+            'contenido': 'Contenido',
+            'imagen': 'Imagen',
+        }
+
 
 class ComentarioForm(forms.ModelForm):
     class Meta:
         model = Comentario
-        fields = ['texto']
+        fields = ['contenido']  # CAMBIO: texto -> contenido
         widgets = {
-            'texto': forms.TextInput(attrs={'placeholder': 'Añadir un comentario...'}),
+            'contenido': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Añadir un comentario...'
+            }),
+        }
+        labels = {
+            'contenido': 'Comentario',
+        }
+
+
+# ============================================================================
+# FORMULARIO DE PERFIL DE USUARIO
+# ============================================================================
+
+class UsuarioUpdateForm(forms.ModelForm):
+    """Formulario para actualizar datos del usuario"""
+    class Meta:
+        model = Usuario
+        fields = ['first_name', 'last_name', 'email', 'telefono', 'foto_perfil', 'biografia', 'fecha_nacimiento']
+        widgets = {
+            'first_name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Nombre'
+            }),
+            'last_name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Apellido'
+            }),
+            'email': forms.EmailInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'correo@ejemplo.com'
+            }),
+            'telefono': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': '+57 300 123 4567'
+            }),
+            'biografia': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Cuéntanos sobre ti...'
+            }),
+            'fecha_nacimiento': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+            'foto_perfil': forms.FileInput(attrs={
+                'class': 'form-control-file',
+                'accept': 'image/*'
+            }),
+        }
+        labels = {
+            'first_name': 'Nombre',
+            'last_name': 'Apellido',
+            'email': 'Correo Electrónico',
+            'telefono': 'Teléfono',
+            'biografia': 'Biografía',
+            'fecha_nacimiento': 'Fecha de Nacimiento',
+            'foto_perfil': 'Foto de Perfil',
         }

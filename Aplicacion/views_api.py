@@ -27,15 +27,15 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 # =========================
-# Local
+# Local - MODELOS ACTUALIZADOS
 # =========================
 from .models import (
     Ruta,
-    UserRutaFavorita,
-    Walk,
-    UserProfile,
-    HistorialJuegoTrivia,
-    Publicacion,
+    RutaFavorita,  # CAMBIO: UserRutaFavorita -> RutaFavorita
+    Recorrido,  # CAMBIO: Walk -> Recorrido
+    Estadistica,  # CAMBIO: UserProfile -> Estadistica
+    # HistorialJuegoTrivia,  # TODO: Agregar si se necesita
+    Experiencia,  # CAMBIO: Publicacion -> Experiencia
     Comentario,
 )
 from .utils import account_activation_token
@@ -186,16 +186,17 @@ class PerfilAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        profile, _ = UserProfile.objects.get_or_create(usuario=request.user)
+        # CAMBIO: UserProfile -> Estadistica
+        estadisticas, _ = Estadistica.objects.get_or_create(usuario=request.user)
 
         return Response(
             {
                 "username": request.user.username,
                 "email": request.user.email,
-                "total_puntos": profile.total_puntos,
-                "puntos_semanales": profile.puntos_semanales,
-                "puntos_mensuales": profile.puntos_mensuales,
-                "distancia_total_km": round(profile.distancia_total_km, 2),
+                "total_puntos": request.user.puntos_totales,  # Ahora en Usuario
+                "puntos_semanales": request.user.puntos_totales,  # Temporal
+                "puntos_mensuales": request.user.puntos_totales,  # Temporal
+                "distancia_total_km": round(estadisticas.total_distancia_km, 2),
             }
         )
 
@@ -217,14 +218,15 @@ class RutasAPIView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        rutas = Ruta.objects.all()
+        rutas = Ruta.objects.filter(activa=True)
 
         if dificultad := request.GET.get("dificultad"):
             rutas = rutas.filter(dificultad__iexact=dificultad)
 
         if buscar := request.GET.get("buscar"):
+            # CAMBIO: nombre_ruta -> nombre
             rutas = rutas.filter(
-                Q(nombre_ruta__icontains=buscar)
+                Q(nombre__icontains=buscar)
                 | Q(descripcion__icontains=buscar)
             )
 
@@ -233,18 +235,46 @@ class RutasAPIView(APIView):
 
         if distancia := request.GET.get("distancia_max"):
             try:
-                rutas = rutas.filter(longitud__lte=float(distancia))
+                # CAMBIO: longitud -> distancia_km
+                rutas = rutas.filter(distancia_km__lte=float(distancia))
             except ValueError:
                 pass
 
         orden = request.GET.get("orden", "nombre")
-        rutas = rutas.order_by("-vistas" if orden == "popularidad" else "nombre_ruta")
+        # CAMBIO: vistas -> veces_completada, nombre_ruta -> nombre
+        rutas = rutas.order_by("-veces_completada" if orden == "popularidad" else "nombre")
+
+        # Convertir a diccionarios
+        rutas_data = []
+        for ruta in rutas:
+            rutas_data.append({
+                'id': ruta.id,
+                'nombre': ruta.nombre,
+                'descripcion': ruta.descripcion or '',
+                'imagen': ruta.imagen_portada.url if ruta.imagen_portada else None,
+                'distancia_km': float(ruta.distancia_km),
+                'dificultad': ruta.dificultad,
+                'dificultad_display': ruta.get_dificultad_display(),
+                'tiempo_estimado_horas': float(ruta.tiempo_estimado_horas) if ruta.tiempo_estimado_horas else None,
+                'ubicacion': ruta.ubicacion or '',
+                'provincia': ruta.provincia or '',
+                'veces_completada': ruta.veces_completada,
+                'coordenadas': ruta.coordenadas_ruta or [],
+                'punto_inicio': {
+                    'lat': float(ruta.lat_inicio) if ruta.lat_inicio else None,
+                    'lng': float(ruta.lng_inicio) if ruta.lng_inicio else None
+                } if ruta.lat_inicio and ruta.lng_inicio else None,
+                'punto_fin': {
+                    'lat': float(ruta.lat_fin) if ruta.lat_fin else None,
+                    'lng': float(ruta.lng_fin) if ruta.lng_fin else None
+                } if ruta.lat_fin and ruta.lng_fin else None,
+            })
 
         return Response(
             {
                 "status": "ok",
                 "total": rutas.count(),
-                "rutas": [r.to_dict() for r in rutas],
+                "rutas": rutas_data,
             }
         )
 
@@ -258,18 +288,47 @@ class RutaDetalleAPIView(APIView):
 
     def get(self, request, ruta_id):
         ruta = get_object_or_404(Ruta, id=ruta_id)
-        ruta.vistas += 1
-        ruta.save(update_fields=["vistas"])
+        # CAMBIO: incrementar veces_completada en lugar de vistas
+        ruta.veces_completada += 1
+        ruta.save(update_fields=["veces_completada"])
 
         es_favorita = (
             request.user.is_authenticated
-            and UserRutaFavorita.objects.filter(
+            # CAMBIO: UserRutaFavorita -> RutaFavorita
+            and RutaFavorita.objects.filter(
                 usuario=request.user, ruta=ruta
             ).exists()
         )
 
-        data = ruta.to_dict()
-        data["es_favorita"] = es_favorita
+        data = {
+            'id': ruta.id,
+            'nombre': ruta.nombre,
+            'descripcion': ruta.descripcion or '',
+            'imagen': ruta.imagen_portada.url if ruta.imagen_portada else None,
+            'distancia_km': float(ruta.distancia_km),
+            'dificultad': ruta.dificultad,
+            'dificultad_display': ruta.get_dificultad_display(),
+            'tiempo_estimado_horas': float(ruta.tiempo_estimado_horas) if ruta.tiempo_estimado_horas else None,
+            'ubicacion': ruta.ubicacion or '',
+            'provincia': ruta.provincia or '',
+            'elevacion_metros': ruta.desnivel_metros,
+            'altitud_maxima': ruta.altitud_maxima,
+            'puntos_interes': ruta.puntos_interes or '',
+            'recomendaciones': ruta.recomendaciones or '',
+            'mejor_epoca': ruta.mejor_epoca or '',
+            'veces_completada': ruta.veces_completada,
+            'calificacion_promedio': float(ruta.calificacion_promedio) if ruta.calificacion_promedio else 0,
+            'coordenadas': ruta.coordenadas_ruta or [],
+            'punto_inicio': {
+                'lat': float(ruta.lat_inicio) if ruta.lat_inicio else None,
+                'lng': float(ruta.lng_inicio) if ruta.lng_inicio else None
+            } if ruta.lat_inicio and ruta.lng_inicio else None,
+            'punto_fin': {
+                'lat': float(ruta.lat_fin) if ruta.lat_fin else None,
+                'lng': float(ruta.lng_fin) if ruta.lng_fin else None
+            } if ruta.lat_fin and ruta.lng_fin else None,
+            'es_favorita': es_favorita,
+        }
 
         return Response({"status": "ok", "ruta": data})
 
@@ -283,14 +342,16 @@ class RutaFavoritaAPIView(APIView):
 
     def post(self, request):
         ruta = get_object_or_404(Ruta, id=request.data.get("ruta_id"))
-        UserRutaFavorita.objects.get_or_create(
+        # CAMBIO: UserRutaFavorita -> RutaFavorita
+        RutaFavorita.objects.get_or_create(
             usuario=request.user, ruta=ruta
         )
         return Response({"success": True, "es_favorita": True})
 
     def delete(self, request):
         ruta = get_object_or_404(Ruta, id=request.data.get("ruta_id"))
-        UserRutaFavorita.objects.filter(
+        # CAMBIO: UserRutaFavorita -> RutaFavorita
+        RutaFavorita.objects.filter(
             usuario=request.user, ruta=ruta
         ).delete()
         return Response({"success": True, "es_favorita": False})
@@ -304,13 +365,24 @@ class MisFavoritasAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        favoritas = UserRutaFavorita.objects.filter(
+        # CAMBIO: UserRutaFavorita -> RutaFavorita
+        favoritas = RutaFavorita.objects.filter(
             usuario=request.user
         ).select_related("ruta")
 
-        rutas = [fav.ruta.to_dict() for fav in favoritas]
-        for r in rutas:
-            r["es_favorita"] = True
+        rutas = []
+        for fav in favoritas:
+            ruta = fav.ruta
+            rutas.append({
+                'id': ruta.id,
+                'nombre': ruta.nombre,
+                'descripcion': ruta.descripcion or '',
+                'imagen': ruta.imagen_portada.url if ruta.imagen_portada else None,
+                'distancia_km': float(ruta.distancia_km),
+                'dificultad': ruta.dificultad,
+                'ubicacion': ruta.ubicacion or '',
+                'es_favorita': True,
+            })
 
         return Response(
             {"status": "ok", "total": len(rutas), "rutas": rutas}
@@ -318,43 +390,49 @@ class MisFavoritasAPIView(APIView):
 
 
 # =====================================================
-# FEED
+# FEED (EXPERIENCIAS)
 # =====================================================
 class FeedAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        publicaciones = (
-            Publicacion.objects
+        # CAMBIO: Publicacion -> Experiencia
+        experiencias = (
+            Experiencia.objects
+            .filter(publicado=True)
             .select_related("usuario", "ruta")
             .prefetch_related("comentarios")
             .order_by("-fecha_publicacion")
         )
 
         data = []
-        for p in publicaciones:
+        for exp in experiencias:
             data.append(
                 {
-                    "id": p.id,
-                    "usuario": p.usuario.username,
-                    "texto": p.texto,
-                    "imagen": p.imagen.url if p.imagen else None,
-                    "fecha": p.fecha_publicacion,
+                    "id": exp.id,
+                    "usuario": exp.usuario.username,
+                    "titulo": exp.titulo,  # NUEVO campo
+                    "contenido": exp.contenido,  # CAMBIO: texto -> contenido
+                    "imagen": exp.imagen.url if exp.imagen else None,
+                    "fecha": exp.fecha_publicacion,
+                    "likes": exp.likes,
+                    "vistas": exp.vistas,
                     "ruta": (
                         {
-                            "id": p.ruta.id,
-                            "nombre": p.ruta.nombre_ruta,
+                            "id": exp.ruta.id,
+                            "nombre": exp.ruta.nombre,  # CAMBIO: nombre_ruta -> nombre
                         }
-                        if p.ruta
+                        if exp.ruta
                         else None
                     ),
                     "comentarios": [
                         {
                             "usuario": c.usuario.username,
-                            "texto": c.texto,
-                            "fecha": c.fecha,
+                            "contenido": c.contenido,  # CAMBIO: texto -> contenido
+                            "fecha": c.fecha_comentario,  # CAMBIO: fecha -> fecha_comentario
+                            "likes": c.likes,
                         }
-                        for c in p.comentarios.all()
+                        for c in exp.comentarios.all()
                     ],
                 }
             )
@@ -369,24 +447,72 @@ class GuardarResultadoAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        categoria = request.data.get("categoria")
-
-        if not categoria:
-            return Response({"error": "Categoría requerida"}, status=400)
-
-        juego = HistorialJuegoTrivia.objects.create(
-            usuario=request.user,
-            categoria=categoria,
-            respuestas_correctas=request.data.get("respuestas_correctas", 0),
-            respuestas_incorrectas=request.data.get("respuestas_incorrectas", 0),
-            duracion_segundos=request.data.get("duracion_segundos", 0),
-        )
-
+        # TODO: Implementar cuando se agregue modelo HistorialJuegoTrivia
         return Response(
             {
-                "id": juego.id,
-                "puntos": juego.puntos,
-                "calificacion": juego.calificacion,
-                "porcentaje": juego.porcentaje_acierto,
-            }
+                "message": "Funcionalidad de trivia pendiente de implementación",
+                "puntos": 0,
+            },
+            status=501  # Not Implemented
         )
+        
+        # Código original comentado:
+        # categoria = request.data.get("categoria")
+        #
+        # if not categoria:
+        #     return Response({"error": "Categoría requerida"}, status=400)
+        #
+        # juego = HistorialJuegoTrivia.objects.create(
+        #     usuario=request.user,
+        #     categoria=categoria,
+        #     respuestas_correctas=request.data.get("respuestas_correctas", 0),
+        #     respuestas_incorrectas=request.data.get("respuestas_incorrectas", 0),
+        #     duracion_segundos=request.data.get("duracion_segundos", 0),
+        # )
+        #
+        # return Response(
+        #     {
+        #         "id": juego.id,
+        #         "puntos": juego.puntos,
+        #         "calificacion": juego.calificacion,
+        #         "porcentaje": juego.porcentaje_acierto,
+        #     }
+        # )
+
+
+# =====================================================
+# MIS RECORRIDOS
+# =====================================================
+@method_decorator(csrf_exempt, name="dispatch")
+class MisRecorridosAPIView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        # CAMBIO: Walk -> Recorrido
+        recorridos = Recorrido.objects.filter(
+            usuario=request.user
+        ).select_related('ruta').order_by('-fecha_inicio')
+
+        data = []
+        for rec in recorridos:
+            data.append({
+                'id': rec.id,
+                'titulo': rec.titulo,
+                'ubicacion': rec.ubicacion,
+                'fecha_inicio': rec.fecha_inicio,
+                'fecha_fin': rec.fecha_fin,
+                'distancia_km': float(rec.distancia_km),
+                'duracion_segundos': rec.duracion_segundos,
+                'puntos_obtenidos': rec.puntos_obtenidos,
+                'estado': rec.estado,
+                'ruta': {
+                    'id': rec.ruta.id,
+                    'nombre': rec.ruta.nombre,
+                } if rec.ruta else None,
+            })
+
+        return Response({
+            'status': 'ok',
+            'total': len(data),
+            'recorridos': data,
+        })
